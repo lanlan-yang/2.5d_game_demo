@@ -18,7 +18,7 @@ npm install
 npm run dev
 ```
 
-打开终端里打印的地址（默认是 <http://localhost:5173/>），页面中央就是 320×180 逻辑画布按 4 倍放大后的 1280×720 像素场景。溪水会持续在两帧之间切换流动。
+打开终端里打印的地址（默认是 <http://localhost:5173/>），页面中央就是 320×180 逻辑画布放大后的像素场景。显示倍数按窗口大小取不超过 4 倍的整数倍：窗口够大时是 4 倍（1280×720），窗口更小时降到 3 倍等整数倍以免画面被裁切，只有连 1 倍都放不下才等比缩小。溪水会持续在两帧之间切换流动。
 
 > 逻辑画布：场景的基准像素分辨率 320×180，所有素材尺寸和摆位都按它计算，显示时再整体放大，保证像素边缘锐利不发虚。
 
@@ -69,7 +69,20 @@ npm run process:stone-views -- --input assets/original/single/stone-03-views-raw
 
 `--size` 依次是体素体积的宽、深、高；四个视图会分别变成顶 30×20、侧 20×11、前/后 30×11。`src/scene.ts` 的 `createPixelScene` 收到 `stoneViews` 时，用 ply2d 的 `carveFourViews` 雕刻成体素，再按场景俯角烘焙成一张普通像素精灵替换 `stone-02`；不传 `stoneViews`、四视图加载失败或雕刻抛错时都会退回原来的单层石头，主场景其余精灵不受影响（`src/main.ts` 对实验单独加载并降级）。
 
-重新生成原始 AI 图不在 demo 启动流程里：它调用本机的 `byted-ark-seedream-skill` 脚本，API Key 只从本地 `.env` 的 `ARK_API_KEY` 读取（已被 `.gitignore` 忽略，不要写进代码或文档），每次请求只出 1 张、不自动重试。具体来源见 `manifest.json` 各素材的 `source` 字段。
+### 重新生成原始 AI 图（可选）
+
+上两节是从已有的原始图重新做像素化。如果连原始 AI 图都要重出，走本机的 `byted-ark-seedream-skill`，它不在 demo 的 npm 脚本里：
+
+```bash
+# 在本机 skill 目录下执行（目录位置随安装方式不同，先确认 scripts/generate.js 在哪）
+node scripts/generate.js --model doubao-seedream-5-0-flash --prompt "<照抄 manifest 里该素材的 prompt>" --size 1024x1024 --output_format png --optimize false
+```
+
+- prompt、模型、尺寸照抄 `manifest.json` 里对应素材，就能复现同一张图；图生图的单件还要用 `--reference_images` 传参考图（整图 `assets/original/key-art/key-art-01.png`，或上一帧溪水），本地文件需要先转成 Base64 Data URI。
+- API Key 只从仓库根目录 `.env` 的 `ARK_API_KEY` 读取（已被 `.gitignore` 忽略，不要写进代码或文档）。
+- 每次请求只出 1 张，脚本不自动重试；生成失败或效果不满意时由你手动决定是否再来一次。
+- 生成的图会下载到脚本输出的本地目录，按 stdout JSON 里的路径取图。
+- 新图覆盖到 `assets/original/` 对应文件后，按上面的 `npm run process:asset` 重新像素化；如果换了 prompt 或尺寸，记得同步更新 manifest 里该素材的 `prompt`、`size`、`source`。具体来源见各素材的 `source` 字段。
 
 ## 目录结构
 
