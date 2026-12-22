@@ -79,7 +79,7 @@ node scripts/generate.js --model doubao-seedream-5-0-flash --prompt "<照抄 man
 ```
 
 - prompt、模型、尺寸照抄 `manifest.json` 里对应素材，就能复现同一张图；图生图的单件还要用 `--reference_images` 传参考图（整图 `assets/original/key-art/key-art-01.png`，或上一帧溪水），本地文件需要先转成 Base64 Data URI。
-- API Key 只从仓库根目录 `.env` 的 `ARK_API_KEY` 读取（已被 `.gitignore` 忽略，不要写进代码或文档）。
+- API Key 存在仓库根目录 `.env` 的 `ARK_API_KEY` 里（已被 `.gitignore` 忽略，不要写进代码或文档）；脚本只认运行环境变量 `ARK_API_KEY`，不会自己读 `.env`，启动前需要把该值注入环境。
 - 每次请求只出 1 张，脚本不自动重试；生成失败或效果不满意时由你手动决定是否再来一次。
 - 生成的图会下载到脚本输出的本地目录，按 stdout JSON 里的路径取图。
 - 新图覆盖到 `assets/original/` 对应文件后，按上面的 `npm run process:asset` 重新像素化；如果换了 prompt 或尺寸，记得同步更新 manifest 里该素材的 `prompt`、`size`、`source`。具体来源见各素材的 `source` 字段。
