@@ -37,6 +37,33 @@
       "generatedAt": "2026-12-22"
     },
     {
+      "id": "ground-01",
+      "type": "ground",
+      "status": "canonical",
+      "files": {
+        "source": "raw.png",
+        "tile": "tile.png",
+        "baked": "ground.png"
+      },
+      "prompt": "16-bit 像素风游戏地表材质样张：正俯视、完全平铺的短草地，草叶细密均匀，夹杂少量深绿草簇、零星土黄色小石粒与极小朵的白色、淡黄色野花，整体色调是清晨柔和的黄绿与深绿。画面均匀铺满，没有光源方向、没有阴影、没有道路、没有水体、没有任何物体轮廓、没有地标，边缘处的图案与中心一样均匀，可以无缝平铺，无文字、无 UI、无角色。",
+      "model": "doubao-seedream-5-0-flash",
+      "size": "1024x1024",
+      "format": "png",
+      "source": "text-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), 1 request, prompt optimize off, watermark off",
+      "processing": {
+        "script": "scripts/bake-ground.ts",
+        "downsample": "box",
+        "tileSize": 512,
+        "smoothRadius": 1,
+        "grassColors": 17,
+        "maxColors": 32,
+        "outputWidth": 1024,
+        "outputHeight": 576,
+        "layout": "src/town/ground-layout.ts"
+      },
+      "generatedAt": "2026-12-22"
+    },
+    {
       "id": "tree-01",
       "type": "single",
       "status": "canonical",

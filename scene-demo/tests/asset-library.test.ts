@@ -93,11 +93,12 @@ describe("asset library manifest", () => {
     }
   });
 
-  it("labels every sprite with one of the three volume sources and leaves key art unlabelled", async () => {
+  it("labels every sprite with one of the three volume sources and leaves whole images unlabelled", async () => {
     const manifest = await readManifest();
     for (const asset of manifest.assets) {
-      if (asset.type === "key-art") {
-        expect(asset.volumeSource, `${asset.id} 是整图，不该有体积来源`).toBeUndefined();
+      // 整图只做风格参考，地面底图只是烘焙产物，两者都不是精灵，不标体积来源。
+      if (asset.type === "key-art" || asset.type === "ground") {
+        expect(asset.volumeSource, `${asset.id} 不是精灵，不该有体积来源`).toBeUndefined();
         continue;
       }
       expect(VOLUME_SOURCES, `${asset.id} 的体积来源取值`).toContain(asset.volumeSource);

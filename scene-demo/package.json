@@ -12,7 +12,8 @@
     "test": "vitest run",
     "process:asset": "node scripts/process-asset.ts",
     "process:stone-views": "node scripts/process-stone-views.ts",
-    "check:views": "node scripts/check-views.ts"
+    "check:views": "node scripts/check-views.ts",
+    "bake:ground": "node scripts/bake-ground.ts"
   },
   "dependencies": {
     "ply2d": "0.1.1"

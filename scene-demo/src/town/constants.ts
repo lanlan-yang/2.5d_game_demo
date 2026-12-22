@@ -24,14 +24,6 @@ export const PAN_SPEED_PX_PER_SEC = 90;
 /** 平移起停的阻尼时间常数（秒）：按下后速度按指数逼近满速，松手后按同一节奏停下。 */
 export const PAN_DAMPING_SECONDS = 0.12;
 
-/**
- * 地面占位的三个颜色：草地底色、每格一条的瓦片网格线、地图四边的边界线。
- * 网格线与边界线只用来在没有任何素材时肉眼确认相机确实在平移，04 票会换成烘焙好的地面底图。
- */
-export const GROUND_BASE_COLOR = packRgba(124, 158, 86);
-export const GROUND_TILE_LINE_COLOR = packRgba(112, 146, 78);
-export const GROUND_EDGE_COLOR = packRgba(70, 88, 54);
-
 /** 场景兜底底色：相机边界正确时不该出现在画面上。 */
 export const BACKGROUND_COLOR = packRgba(44, 52, 38);
 
