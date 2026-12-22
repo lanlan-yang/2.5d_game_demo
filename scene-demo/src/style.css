@@ -10,10 +10,4 @@ body {
   background: #12161c;
 }
 
-/* 逻辑画布内部为 320×180，这里按 4 倍显示为 1280×720，并用最近邻放大保持像素边缘锐利 */
-.scene-canvas {
-  width: 1280px;
-  height: 720px;
-  image-rendering: -moz-crisp-edges;
-  image-rendering: pixelated;
-}
+/* 画布的显示尺寸由 main.ts 按 DISPLAY_SCALE 写入；.ply2d-canvas 已声明 image-rendering: pixelated，保证放大后像素边缘锐利 */

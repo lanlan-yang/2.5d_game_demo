@@ -15,7 +15,7 @@ export const BACKGROUND_COLOR = packRgba(206, 230, 196);
 
 /**
  * 用 ply2d 的体素积木搭一个占位精灵（简化的小树）。
- * 它只负责先占住画面中心，后续会被真实素材树替换。
+ * 它只负责先占住画面中心，后续会被真实素材树替换，不计入 ADR-0001 的精灵堆叠实验。
  */
 export function createPlaceholderSprite(): Volume {
   return createVolume(16, 12, 22, { name: "placeholder-sprite" })

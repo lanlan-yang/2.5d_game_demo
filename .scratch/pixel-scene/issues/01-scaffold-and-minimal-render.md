@@ -13,5 +13,5 @@
 
 ## Comments
 
-- 2026-12-22：在 `scene-demo/` 建好独立 Vite + TypeScript 工程，`ply2d@0.1.1` 从 npm 安装；`src/scene.ts` 用 `createScene(320, 180)` 合成一个体素占位小树，`src/main.ts` 把 `scene.stage.buf32` 写入 320×180 的 `#scene` 画布，CSS 按 4 倍显示为 1280×720 并设置 `image-rendering: pixelated`。
+- 2026-12-22：在 `scene-demo/` 建好独立 Vite + TypeScript 工程，`ply2d@0.1.1` 从 npm 安装；`src/scene.ts` 用 `createScene(320, 180)` 合成一个体素占位小树（仅脚手架占位），`src/main.ts` 把 `scene.stage.buf32` 写入内部 320×180 的 `#scene` 画布，并按 `DISPLAY_SCALE = 4` 把显示尺寸设为 1280×720；最近邻放大的 `image-rendering: pixelated` 由 `ply2d/style.css` 的 `.ply2d-canvas` 提供。
 - 验证：`npm run dev`（Vite）后浏览器打开 `http://127.0.0.1:5173/`，画布 width/height 为 320×180、显示尺寸 1280×720、计算样式为 pixelated，画面中央有非空占位精灵，控制台无报错；`npm run typecheck`、`npm test`、`npm run build` 均通过。上游 `ply2d/` 克隆保持未改动。
