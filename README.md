@@ -87,7 +87,7 @@ npm run process:stone-views -- --input assets/original/single/stone-03-views-raw
 
 `--size` 依次是体素体积的宽、深、高；四个视图会分别变成顶 30×20、侧 20×11、前/后 30×11。`src/scene.ts` 的 `createPixelScene` 收到 `stoneViews` 时，用 ply2d 的 `carveFourViews` 雕刻成体素，再按场景俯角烘焙成一张普通像素精灵替换 `stone-02`；不传 `stoneViews`、四视图加载失败或雕刻抛错时都会退回原来的单层石头，主场景其余精灵不受影响（`src/main.ts` 对实验单独加载并降级）。
 
-> 闸门判定：这块石头的四视图在 02 验收里被判**不通过**——SIDE 与 TOP/FRONT 的深度、高度比例差 19% / 11%，前/后视图在雕刻网格里被横向拉伸约 31%（08 烘焙用的 30×11 网格更狠，约 77%）。检查图见 `assets/checks/stone-03/check.png`；现有精灵仍留在场景里，去留由 `.scratch/sprite-stacking-gate/issues/03-revert-or-keep-stone-03.md` 决定。
+> 闸门判定：这块石头的四视图在 02 验收里被判**不通过**——SIDE 与 TOP/FRONT 的深度、高度比例差 19% / 11%，前/后视图在雕刻网格里被横向拉伸约 31%（08 烘焙用的 30×11 网格更狠，约 77%），检查图见 `assets/checks/stone-03/check.png`。03 已决定**保留**这块实验石头：它在 `manifest.json` 里本来就标 `status: experiment`，作用是验证「四视图 → 雕刻 → 烘焙 → 入场景」这条链路，四视图加载或雕刻失败会自动退回单层 `stone-02`。它不是合格样例，以后新增四视图道具仍要重新生成并过闸门。
 
 ### 重新生成原始 AI 图（可选）
 
