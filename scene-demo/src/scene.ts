@@ -122,7 +122,7 @@ export interface SceneSprites {
   clumps: [RgbaImage, RgbaImage, RgbaImage];
   stones: [RgbaImage, RgbaImage];
   /** 石头堆叠实验的顶/侧/前/后四视图；提供时用它替换第二块单层石头，不提供则保留原有单层石头。 */
-  stoneStack?: FourViews;
+  stoneViews?: FourViews;
   waterFrames: RgbaImage[];
 }
 
@@ -325,7 +325,7 @@ function waterFrameIndexOf(id: string): number {
  * 把雕刻出的体素石头按场景 squash 投影烘焙成一张普通像素精灵：前下边缘对齐图片底边中心，
  * 描一圈深色轮廓，透明背景。之后每帧只按普通精灵绘制，不重复计算体素。
  */
-export function bakeCarvedStoneSprite(volume: Volume): RgbaImage {
+function bakeCarvedStoneSprite(volume: Volume): RgbaImage {
   const squash = SCENE_SQUASH;
   const depthOffset = Math.ceil((volume.l - 1) * squash);
   const width = volume.w + 2;
@@ -333,13 +333,14 @@ export function bakeCarvedStoneSprite(volume: Volume): RgbaImage {
   const originX = width >> 1;
   const originY = height - 1;
   // 锚点取体素前下边缘中心：世界坐标里的 x/y 直接对应屏幕上的底边中心。
-  volume.pivot = [(volume.w - 1) / 2, volume.l - 1, 0];
+  const pivotX = (volume.w - 1) / 2;
+  const pivotY = volume.l - 1;
   const stage = createStage(width, height);
   const identity: Mat3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
   drawVolumeInverse(
     stage,
     volume,
-    { M: identity, bx: -volume.pivot[0], by: -volume.pivot[1], bz: -volume.pivot[2], partId: 1 },
+    { M: identity, bx: -pivotX, by: -pivotY, bz: 0, partId: 1 },
     { originX, originY, squash, lift: 1, light: makeLight([-0.52, -0.40, 0.75], squash) },
   );
   applyOutlines(stage);
@@ -348,8 +349,8 @@ export function bakeCarvedStoneSprite(volume: Volume): RgbaImage {
 }
 
 /** 把石头四视图雕刻成体素，再烘焙成可当作普通精灵摆放的立体石头；round + bevel 让轮廓更像圆润的石头。 */
-export function carveStoneSprite(views: FourViews): RgbaImage {
-  const volume = carveFourViews(views, { name: STONE_STACK_ID, round: true, bevel: 1, shade: 0.2 });
+function carveStoneSprite(views: FourViews): RgbaImage {
+  const volume = carveFourViews(views, { name: "stone-03", round: true, bevel: 1, shade: 0.2 });
   return bakeCarvedStoneSprite(volume);
 }
 
@@ -357,7 +358,7 @@ export function carveStoneSprite(views: FourViews): RgbaImage {
  * 创建 320×180 的 ply2d 场景，按天空 → 远景山丘 → 草地 → 溪水 → 花草 → 灌木 → 树 → 前景石头的
  * 层次放入精灵（溪水默认只显示第一帧）。调用方通过 `scene.render()` 触发场景合成，把结果写进
  * `scene.stage`；溪水帧切换用 `setWaterFrame`。
- * 传入 `stoneStack` 时，第二块石头换成四视图雕刻出的立体精灵；不传则保留原有单层石头。
+ * 传入 `stoneViews` 时，第二块石头换成四视图雕刻出的立体精灵；不传则保留原有单层石头。
  */
 export function createPixelScene(sprites: SceneSprites): Scene {
   const scene = createScene(LOGICAL_WIDTH, LOGICAL_HEIGHT, {
@@ -393,8 +394,8 @@ export function createPixelScene(sprites: SceneSprites): Scene {
     addPlant(scene, TREE_PLACEMENTS[index], sprite, { ...TREE_SWAY, phase: 1.2 + index * 2.3 });
   });
   sprites.stones.forEach((sprite, index) => {
-    if (index === 1 && sprites.stoneStack) {
-      addSprite(scene, { ...STONE_PLACEMENTS[index], id: STONE_STACK_ID }, carveStoneSprite(sprites.stoneStack));
+    if (index === 1 && sprites.stoneViews) {
+      addSprite(scene, { ...STONE_PLACEMENTS[index], id: STONE_STACK_ID }, carveStoneSprite(sprites.stoneViews));
       return;
     }
     addSprite(scene, STONE_PLACEMENTS[index], sprite);

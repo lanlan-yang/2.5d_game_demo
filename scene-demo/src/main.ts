@@ -1,6 +1,7 @@
 import "ply2d/style.css";
 import "./style.css";
 import type { RgbaImage } from "ply2d";
+import type { FourViews } from "ply2d/importers/carve";
 import skySpriteUrl from "../assets/processed/sky/sky-01.png";
 import hillsSpriteUrl from "../assets/processed/hills/hills-01.png";
 import grassSpriteUrl from "../assets/processed/grass/grass-01.png";
@@ -27,6 +28,7 @@ import {
   createPixelScene,
   setWaterFrame,
   stepPlantSway,
+  type SceneSprites,
 } from "./scene";
 
 /** 从 URL 加载像素精灵 PNG，解码成 RGBA 像素数据，保留原始调色板与透明通道。 */
@@ -87,10 +89,6 @@ async function mountScene(): Promise<void> {
     clump3,
     stone1,
     stone2,
-    stoneTop,
-    stoneSide,
-    stoneFront,
-    stoneBack,
     water1,
     water2,
   ] = await Promise.all([
@@ -106,15 +104,11 @@ async function mountScene(): Promise<void> {
     loadSprite(clump3Url),
     loadSprite(stone1Url),
     loadSprite(stone2Url),
-    loadSprite(stoneTopUrl),
-    loadSprite(stoneSideUrl),
-    loadSprite(stoneFrontUrl),
-    loadSprite(stoneBackUrl),
     loadSprite(waterFrame1Url),
     loadSprite(waterFrame2Url),
   ]);
   const waterFrames = [water1, water2];
-  const scene = createPixelScene({
+  const sprites: SceneSprites = {
     sky,
     hills,
     grass,
@@ -122,10 +116,31 @@ async function mountScene(): Promise<void> {
     bush,
     clumps: [clump1, clump2, clump3],
     stones: [stone1, stone2],
-    // 石头堆叠实验：第二块石头用四视图雕刻出的立体精灵替换；移除这行就退回单层石头。
-    stoneStack: { top: stoneTop, side: stoneSide, front: stoneFront, back: stoneBack },
     waterFrames,
-  });
+  };
+
+  // 石头堆叠实验独立加载、独立降级：任何一步失败都只退回单层石头，不拖垮主场景。
+  let stoneViews: FourViews | undefined;
+  try {
+    const [top, side, front, back] = await Promise.all([
+      loadSprite(stoneTopUrl),
+      loadSprite(stoneSideUrl),
+      loadSprite(stoneFrontUrl),
+      loadSprite(stoneBackUrl),
+    ]);
+    stoneViews = { top, side, front, back };
+  } catch (error) {
+    console.warn("石头四视图加载失败，保留单层石头", error);
+  }
+
+  let scene = createPixelScene(sprites);
+  if (stoneViews) {
+    try {
+      scene = createPixelScene({ ...sprites, stoneViews });
+    } catch (error) {
+      console.warn("石头堆叠实验失败，保留单层石头", error);
+    }
+  }
 
   const image = ctx.createImageData(LOGICAL_WIDTH, LOGICAL_HEIGHT);
   const pixels = scene.stage.buf32;

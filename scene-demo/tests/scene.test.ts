@@ -476,13 +476,15 @@ describe("stone sprite stacking experiment", () => {
 
   it("bakes the carved volume into the second stone sprite without touching other sprites", async () => {
     const sprites = await loadSceneSprites();
-    const stoneStack = await loadStoneViews();
+    const stoneViews = await loadStoneViews();
 
     const baseline = createPixelScene(sprites);
     baseline.render();
+    expect(baseline.get("stone-02"), "不传四视图时保留单层石头").toBeDefined();
+    expect(baseline.get("stone-02-stack")).toBeUndefined();
     const baselineFrame = new Uint32Array(baseline.stage.buf32);
 
-    const scene = createPixelScene({ ...sprites, stoneStack });
+    const scene = createPixelScene({ ...sprites, stoneViews });
     scene.render();
 
     // 立体石头替换第二块单层石头，其余精灵 id 不变。

@@ -67,7 +67,7 @@ cd scene-demo
 npm run process:stone-views -- --input assets/original/single/stone-03-views-raw.png --name stone-03 --size 30x20x11 --output-dir assets/processed/stone --key ff00ff --tolerance 48 --max-colors 32
 ```
 
-`--size` 依次是体素体积的宽、深、高；四个视图会分别变成顶 30×20、侧 20×11、前/后 30×11。`src/scene.ts` 的 `createPixelScene` 收到 `stoneStack` 时，用 ply2d 的 `carveFourViews` 雕刻成体素，再按场景俯角烘焙成一张普通像素精灵替换 `stone-02`；不传 `stoneStack` 就退回原来的单层石头，主场景其余精灵不受影响。
+`--size` 依次是体素体积的宽、深、高；四个视图会分别变成顶 30×20、侧 20×11、前/后 30×11。`src/scene.ts` 的 `createPixelScene` 收到 `stoneViews` 时，用 ply2d 的 `carveFourViews` 雕刻成体素，再按场景俯角烘焙成一张普通像素精灵替换 `stone-02`；不传 `stoneViews`、四视图加载失败或雕刻抛错时都会退回原来的单层石头，主场景其余精灵不受影响（`src/main.ts` 对实验单独加载并降级）。
 
 重新生成原始 AI 图不在 demo 启动流程里：它调用本机的 `byted-ark-seedream-skill` 脚本，API Key 只从本地 `.env` 的 `ARK_API_KEY` 读取（已被 `.gitignore` 忽略，不要写进代码或文档），每次请求只出 1 张、不自动重试。具体来源见 `manifest.json` 各素材的 `source` 字段。
 
@@ -77,12 +77,13 @@ npm run process:stone-views -- --input assets/original/single/stone-03-views-raw
 scene-demo/
 ├── index.html                  页面入口，含 320×180 的 #scene 画布
 ├── src/
-│   ├── scene.ts                场景合成：精灵摆位、前后遮挡、溪水帧切换
+│   ├── scene.ts                场景合成：精灵摆位、遮挡、溪水切帧、石头堆叠实验烘焙
 │   ├── main.ts                 浏览器入口：加载精灵、按 4 倍显示、定时切帧
 │   ├── pixelate.ts             像素化纯函数：抠图、最近邻缩放、调色板量化
 │   └── style.css               页面样式
-├── scripts/process-asset.ts    像素化命令行工具
-├── scripts/process-stone-views.ts  石头四视图拆分与像素化工具
+├── scripts/
+│   ├── process-asset.ts        像素化命令行工具
+│   └── process-stone-views.ts  石头四视图拆分与像素化工具
 ├── assets/
 │   ├── original/               原始 AI 素材（整图、单件）
 │   ├── processed/              像素化后的精灵
