@@ -25,6 +25,31 @@
       "format": "png",
       "source": "text-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), 1 request, prompt optimize off, watermark off",
       "generatedAt": "2026-12-22"
+    },
+    {
+      "id": "tree-01",
+      "type": "single",
+      "file": "original/single/tree-01-raw.png",
+      "processedFile": "processed/tree/tree-01.png",
+      "status": "canonical",
+      "prompt": "参考图1左侧那棵枝叶茂密的大树，单独画出这一棵完整的树：从树冠顶部到树干根部完整呈现，保持 16-bit 像素风、黄绿色树冠、深绿阴影和棕色树干造型。整棵树居中放在纯洋红色（#FF00FF）纯色背景上，背景完全均匀，无渐变、无纹理、无地面、无阴影、无其他物体。树冠与树干外轮廓清晰锐利，不要文字，不要 UI。",
+      "model": "doubao-seedream-5-0-flash",
+      "size": "1024x1024",
+      "format": "png",
+      "source": "image-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), reference key-art-01, solid #FF00FF background (transparent background rejected: input has no alpha), 1 request, prompt optimize off, watermark off",
+      "processing": {
+        "script": "scripts/process-asset.ts",
+        "keyColor": "#FF00FF",
+        "keyTolerance": 0,
+        "cropToOpaque": true,
+        "downsample": "nearest",
+        "maxWidth": 72,
+        "maxHeight": 72,
+        "maxColors": 32,
+        "outputWidth": 69,
+        "outputHeight": 72
+      },
+      "generatedAt": "2026-12-22"
     }
   ]
 }

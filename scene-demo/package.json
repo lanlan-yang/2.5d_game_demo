@@ -8,12 +8,14 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "process:asset": "node scripts/process-asset.ts"
   },
   "dependencies": {
     "ply2d": "0.1.1"
   },
   "devDependencies": {
+    "@types/node": "^26.6.12",
     "typescript": "^5.8.3",
     "vite": "^8.4.2",
     "vitest": "^4.1.8"
