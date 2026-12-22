@@ -1,7 +1,10 @@
 import "ply2d/style.css";
 import "../style.css";
 import type { RgbaImage } from "ply2d";
-import groundUrl from "../../assets/library/ground-01/ground.png";
+import groundFrame0Url from "../../assets/library/ground-01/ground-0.png";
+import groundFrame1Url from "../../assets/library/ground-01/ground-1.png";
+import groundFrame2Url from "../../assets/library/ground-01/ground-2.png";
+import groundFrame3Url from "../../assets/library/ground-01/ground-3.png";
 import { stepCameraPan } from "./camera";
 import { DISPLAY_SCALE, LOGICAL_HEIGHT, LOGICAL_WIDTH } from "./constants";
 import { attachKeyboardPanInput } from "./input";
@@ -9,6 +12,17 @@ import { createTownScene, renderTown } from "./scene";
 
 /** 单帧最大步进秒数：切回标签页时不让相机一下跳出很远。 */
 const MAX_FRAME_SECONDS = 0.1;
+
+/** 水面切帧间隔：四帧循环，约 7 帧/秒，波纹向下游走得不紧不慢。 */
+const WATER_FRAME_INTERVAL_MS = 140;
+
+/** 地面底图的四帧：草地、石板与岸线逐像素相同，只有水面波纹相位不同。 */
+const GROUND_FRAME_URLS = [
+  groundFrame0Url,
+  groundFrame1Url,
+  groundFrame2Url,
+  groundFrame3Url,
+];
 
 /** 从 URL 加载地面底图 PNG，解码成 RGBA 像素数据。 */
 async function loadGround(url: string): Promise<RgbaImage> {
@@ -55,12 +69,14 @@ async function mountTown(): Promise<void> {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("浏览器不支持 2D 画布");
 
-  // 地面底图加载失败时退回草地纯色，相机和输入照常可用。
-  let ground: RgbaImage | undefined;
-  try {
-    ground = await loadGround(groundUrl);
-  } catch (error) {
-    console.warn("地面底图加载失败，退回草地纯色", error);
+  // 地面底图加载失败时退回草地纯色，相机和输入照常可用；只加载成功几帧也能照常播。
+  const frames: RgbaImage[] = [];
+  for (const url of GROUND_FRAME_URLS) {
+    try {
+      frames.push(await loadGround(url));
+    } catch (error) {
+      console.warn("地面底图有一帧加载失败，跳过该帧", error);
+    }
   }
 
   const scene = createTownScene();
@@ -70,8 +86,9 @@ async function mountTown(): Promise<void> {
   const pixels = scene.stage.buf32;
   const frameBuffer = new Uint8ClampedArray(pixels.buffer, pixels.byteOffset, pixels.byteLength);
 
+  let currentFrame = 0;
   const drawFrame = (): void => {
-    renderTown(scene, ground);
+    renderTown(scene, frames.length > 0 ? frames[currentFrame % frames.length] : undefined);
     image.data.set(frameBuffer);
     ctx.putImageData(image, 0, 0);
   };
@@ -80,11 +97,16 @@ async function mountTown(): Promise<void> {
   canvas.dataset.sceneReady = "true";
 
   let lastTimeMs = 0;
+  let nextWaterSwitchMs = performance.now() + WATER_FRAME_INTERVAL_MS;
   const animate = (nowMs: number): void => {
     const dt = lastTimeMs === 0 ? 0 : Math.min((nowMs - lastTimeMs) / 1000, MAX_FRAME_SECONDS);
     lastTimeMs = nowMs;
     // 场景合成内部按 camera.quantizedOrigin 取整，亚像素的相机位置不会落到画布上。
     stepCameraPan(scene.camera, panInput.input, dt);
+    if (nowMs >= nextWaterSwitchMs) {
+      currentFrame = (currentFrame + 1) % GROUND_FRAME_URLS.length;
+      nextWaterSwitchMs = nowMs + WATER_FRAME_INTERVAL_MS;
+    }
     drawFrame();
     window.requestAnimationFrame(animate);
   };

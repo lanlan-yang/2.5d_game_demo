@@ -41,26 +41,22 @@
       "type": "ground",
       "status": "canonical",
       "files": {
-        "source": "raw.png",
-        "tile": "tile.png",
-        "ground": "ground.png"
+        "ground-0": "ground-0.png",
+        "ground-1": "ground-1.png",
+        "ground-2": "ground-2.png",
+        "ground-3": "ground-3.png"
       },
-      "prompt": "16-bit 像素风游戏地表材质样张：正俯视、完全平铺的短草地，草叶细密均匀，夹杂少量深绿草簇、零星土黄色小石粒与极小朵的白色、淡黄色野花，整体色调是清晨柔和的黄绿与深绿。画面均匀铺满，没有光源方向、没有阴影、没有道路、没有水体、没有任何物体轮廓、没有地标，边缘处的图案与中心一样均匀，可以无缝平铺，无文字、无 UI、无角色。",
-      "model": "doubao-seedream-5-0-flash",
-      "size": "1024x1024",
-      "format": "png",
-      "source": "text-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), 1 request, prompt optimize off, watermark off",
       "processing": {
         "script": "scripts/bake-ground.ts",
-        "downsample": "box",
-        "tileSize": 512,
-        "smoothRadius": 1,
-        "grassColors": 17,
-        "grainRatio": 0.03,
-        "maxColors": 32,
+        "method": "procedural",
+        "painter": "src/town/ground-paint.ts",
+        "layout": "src/town/ground-layout.ts",
+        "frames": 4,
+        "frameIntervalMs": 140,
+        "palette": "草地 7 + 小花 4 + 溪水 6 + 岸线 4 + 碎石 2 + 石板 4 + 土路 3",
+        "maxColors": 64,
         "outputWidth": 1024,
-        "outputHeight": 576,
-        "layout": "src/town/ground-layout.ts"
+        "outputHeight": 576
       },
       "generatedAt": "2026-12-22"
     },

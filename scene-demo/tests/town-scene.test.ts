@@ -15,8 +15,10 @@ import {
 import { GROUND_MAX_COLORS } from "../src/town/ground-bake";
 import { createTownScene, renderTown } from "../src/town/scene";
 
-/** 04 票烘焙出来的地面底图，小镇场景的画面底子。 */
-const GROUND_PATH = fileURLToPath(new URL("../assets/library/ground-01/ground.png", import.meta.url));
+/** 04 票烘焙出来的地面底图第一帧，小镇场景的画面底子。 */
+const GROUND_PATH = fileURLToPath(
+  new URL("../assets/library/ground-01/ground-0.png", import.meta.url),
+);
 
 let ground: RgbaImage;
 

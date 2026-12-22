@@ -55,6 +55,7 @@ interface AssetEntry {
   model?: string;
   size?: string;
   files: Record<string, string>;
+  processing?: Record<string, unknown>;
   migratedFrom?: Record<string, string>;
 }
 
@@ -133,6 +134,12 @@ describe("asset library manifest", () => {
     const manifest = await readManifest();
     for (const asset of manifest.assets) {
       if (Object.keys(asset.files).length === 0) continue;
+      if (asset.type === "ground") {
+        // 地面由代码烘焙，没有 AI 的 prompt、模型与尺寸；来源记在 processing 里。
+        expect(asset.prompt, `${asset.id} 不该有 prompt`).toBeUndefined();
+        expect(asset.processing, `${asset.id} 缺少 processing`).toBeTruthy();
+        continue;
+      }
       expect(asset.prompt, `${asset.id} prompt`).toBeTruthy();
       expect(asset.model, `${asset.id} model`).toBeTruthy();
       expect(asset.size, `${asset.id} size`).toBeTruthy();

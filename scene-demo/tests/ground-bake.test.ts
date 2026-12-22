@@ -5,11 +5,10 @@ import { decodePng } from "ply2d/importers/png";
 import { beforeAll, describe, expect, it } from "vitest";
 import { MAP_HEIGHT, MAP_WIDTH, TILE_SIZE } from "../src/town/constants";
 import {
+  GROUND_FRAME_COUNT,
   GROUND_MAX_COLORS,
-  GROUND_TILE_SIZE,
-  bakeGround,
+  bakeGroundFrames,
   countOpaqueColors,
-  makeSeamlessTile,
 } from "../src/town/ground-bake";
 import {
   BRIDGE,
@@ -21,6 +20,7 @@ import {
   distanceToPolyline,
   streamCenterXAt,
 } from "../src/town/ground-layout";
+import { WATER_COLORS } from "../src/town/ground-paint";
 
 const LIBRARY_DIR = fileURLToPath(new URL("../assets/library/ground-01/", import.meta.url));
 
@@ -28,23 +28,10 @@ async function loadPng(name: string): Promise<RgbaImage> {
   return decodePng(new Uint8Array(await readFile(`${LIBRARY_DIR}${name}`)));
 }
 
-/** 两个像素的 RGB 差之和，用来比较相邻列/行的跳变。 */
-function pixelDelta(image: RgbaImage, a: number, b: number): number {
-  return (
-    Math.abs(image.data[a] - image.data[b]) +
-    Math.abs(image.data[a + 1] - image.data[b + 1]) +
-    Math.abs(image.data[a + 2] - image.data[b + 2])
-  );
-}
-
-/** 索引某个像素的起始字节。 */
-function indexOf(image: RgbaImage, x: number, y: number): number {
-  return (y * image.width + x) * 4;
-}
-
 /**
  * 雪花噪点占比：亮度偏离 3×3 中值超过 `threshold` 的像素比例，指标沿用 spec 里
- * `pixel-scene` 10 号票的诊断（超过 16 记为噪点）。草地应远低于原始 AI 样张。
+ * `pixel-scene` 10 号票的诊断（超过 16 记为噪点）。草叶笔触本身是 2–3 像素的同色短笔，
+ * 只有叶尖那一像素会比周围亮，所以这个数字比纯噪声低得多，但仍高于完全平滑的色块。
  */
 function noiseRatio(image: RgbaImage, threshold = 16): number {
   const luminance = new Uint8Array(image.width * image.height);
@@ -71,80 +58,102 @@ function noiseRatio(image: RgbaImage, threshold = 16): number {
   return noisy / total;
 }
 
-describe("ground tile", () => {
-  let tile: RgbaImage;
-
-  beforeAll(async () => {
-    const texture = await loadPng("raw.png");
-    tile = makeSeamlessTile(texture);
-  });
-
-  it("turns the AI texture into a 512x512 tile", () => {
-    expect(tile.width).toBe(GROUND_TILE_SIZE);
-    expect(tile.height).toBe(GROUND_TILE_SIZE);
-    for (let i = 3; i < tile.data.length; i += 4) {
-      expect(tile.data[i]).toBe(255);
-    }
-  });
-
-  it("has no visible seam: wrapping edges jump no more than a small multiple of interior neighbours", () => {
-    const { width, height } = tile;
-    let seam = 0;
-    let interior = 0;
-    for (let y = 0; y < height; y++) {
-      seam += pixelDelta(tile, indexOf(tile, width - 1, y), indexOf(tile, 0, y));
-      for (let x = 1; x < width - 1; x++) {
-        interior += pixelDelta(tile, indexOf(tile, x, y), indexOf(tile, x + 1, y));
-      }
-    }
-    const seamAverage = seam / height;
-    const interiorAverage = interior / (height * (width - 2));
-    expect(seamAverage).toBeLessThanOrEqual(interiorAverage * 2 + 6);
-  });
-
-  it("smooths the AI speckle away, so the tile is grass rather than coloured snow", () => {
-    expect(noiseRatio(tile)).toBeLessThan(0.01);
-  });
-});
+/** 像素到溪流折线的距离：水面与岸线之外的地方在四帧之间必须逐像素一致。 */
+function distanceToStream(x: number, y: number): number {
+  return distanceToPolyline(x + 0.5, y + 0.5, STREAM.points);
+}
 
 describe("ground bake", () => {
-  let tile: RgbaImage;
-  let ground: RgbaImage;
+  let frames: RgbaImage[];
+  let baked: RgbaImage[];
 
   beforeAll(async () => {
-    tile = await loadPng("tile.png");
-    ground = await loadPng("ground.png");
-  }, 60000);
-
-  it("bakes the committed 1024x576 ground map", () => {
-    expect(ground.width).toBe(MAP_WIDTH);
-    expect(ground.height).toBe(MAP_HEIGHT);
-  });
-
-  it("is deterministic: the same tile bakes to the same pixels twice", () => {
-    const first = bakeGround(tile);
-    const second = bakeGround(tile);
-    expect(first.width).toBe(ground.width);
-    expect(first.height).toBe(ground.height);
-    expect(first.data).toEqual(second.data);
-    // 提交进库的 ground.png 必须就是脚本从 tile.png 重新烘焙出来的结果。
-    expect(first.data).toEqual(ground.data);
-  }, 60000);
-
-  it("quantises to at most 32 colours and leaves no transparent pixel", () => {
-    expect(countOpaqueColors(ground)).toBeLessThanOrEqual(GROUND_MAX_COLORS);
-    expect(countOpaqueColors(ground)).toBeGreaterThan(8);
-    let transparent = 0;
-    for (let i = 3; i < ground.data.length; i += 4) {
-      if (ground.data[i] !== 255) transparent++;
+    frames = [];
+    for (let frame = 0; frame < GROUND_FRAME_COUNT; frame++) {
+      frames.push(await loadPng(`ground-${frame}.png`));
     }
-    expect(transparent).toBe(0);
+    baked = bakeGroundFrames();
+  }, 120000);
+
+  it("bakes four 1024x576 frames with no transparent pixel", () => {
+    expect(frames).toHaveLength(GROUND_FRAME_COUNT);
+    for (const [index, frame] of frames.entries()) {
+      expect(frame.width, `第 ${index} 帧宽`).toBe(MAP_WIDTH);
+      expect(frame.height, `第 ${index} 帧高`).toBe(MAP_HEIGHT);
+      let transparent = 0;
+      for (let i = 3; i < frame.data.length; i += 4) {
+        if (frame.data[i] !== 255) transparent++;
+      }
+      expect(transparent, `第 ${index} 帧透明像素`).toBe(0);
+    }
   });
+
+  it("is deterministic: the same parameters bake the committed frames twice", () => {
+    const second = bakeGroundFrames();
+    expect(baked).toHaveLength(GROUND_FRAME_COUNT);
+    for (let frame = 0; frame < GROUND_FRAME_COUNT; frame++) {
+      expect(baked[frame].data, `第 ${frame} 帧两次烘焙不一致`).toEqual(second[frame].data);
+      // 提交进库的帧必须就是脚本从参数重新烘焙出来的结果。
+      expect(baked[frame].data, `提交的 ground-${frame}.png 与重新烘焙结果不一致`).toEqual(
+        frames[frame].data,
+      );
+    }
+  }, 120000);
+
+  it("stays inside the 64 colour cap", () => {
+    for (const [index, frame] of frames.entries()) {
+      const colors = countOpaqueColors(frame);
+      expect(colors, `第 ${index} 帧颜色数`).toBeLessThanOrEqual(GROUND_MAX_COLORS);
+      expect(colors, `第 ${index} 帧颜色数`).toBeGreaterThan(8);
+    }
+  });
+
+  it("keeps grass, street, dirt paths and banks identical across frames, and only moves the water", () => {
+    const waterWidth = STREAM.width / 2 + STREAM.bankWidth + 1;
+    let changed = 0;
+    for (let y = 0; y < MAP_HEIGHT; y++) {
+      for (let x = 0; x < MAP_WIDTH; x++) {
+        const index = (y * MAP_WIDTH + x) * 4;
+        const same =
+          frames[0].data[index] === frames[1].data[index] &&
+          frames[0].data[index] === frames[2].data[index] &&
+          frames[0].data[index] === frames[3].data[index];
+        if (distanceToStream(x, y) > waterWidth) {
+          expect(same, `水面之外的像素 ${x},${y} 在帧之间变了`).toBe(true);
+        } else if (!same) {
+          changed++;
+        }
+      }
+    }
+    // 波纹要真的在动：水面范围内有一成左右的像素逐帧不同。
+    expect(changed / (MAP_WIDTH * MAP_HEIGHT)).toBeGreaterThan(0.002);
+    expect(changed / (MAP_WIDTH * MAP_HEIGHT)).toBeLessThan(0.06);
+  }, 120000);
 
   it("keeps the baked ground free of coloured snow", () => {
-    // 2% 左右来自溪流、路缘这些真实的硬边，远低于原始 AI 样张的两成杂色。
-    expect(noiseRatio(ground)).toBeLessThan(0.05);
+    // 草叶笔触与路缘的硬边会让这个数字高于纯色块（也不是 AI 样张那两成逐像素杂色）。
+    expect(noiseRatio(frames[0])).toBeLessThan(0.14);
   }, 30000);
+
+  it("keeps the painted water inside the nominal width, so the bridge deck covers it", () => {
+    // 岸线内缘只向内收，水面最宽也不会超过设定宽度，桥面才盖得住每一列水。
+    const waterKeys = new Set(
+      Object.values(WATER_COLORS).map((color) => (color.r << 16) | (color.g << 8) | color.b),
+    );
+    let outside = 0;
+    for (let y = 0; y < MAP_HEIGHT; y++) {
+      for (let x = 0; x < MAP_WIDTH; x++) {
+        const index = (y * MAP_WIDTH + x) * 4;
+        const key =
+          (frames[0].data[index] << 16) |
+          (frames[0].data[index + 1] << 8) |
+          frames[0].data[index + 2];
+        if (!waterKeys.has(key)) continue;
+        if (distanceToStream(x, y) > STREAM.width / 2 + 1.5) outside++;
+      }
+    }
+    expect(outside).toBe(0);
+  }, 60000);
 });
 
 describe("ground layout", () => {

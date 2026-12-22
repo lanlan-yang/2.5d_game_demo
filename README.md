@@ -23,7 +23,7 @@ npm run dev
 
 > 逻辑画布：场景的基准像素分辨率 320×180，所有素材尺寸和摆位都按它计算，显示时再整体放大，保证像素边缘锐利不发虚。
 
-俯视小镇是第二个独立入口，打开 <http://localhost:5173/town.html>：逻辑画布 320×180 当**相机**取景框，下面是一张 64×36 格（瓦片 16 像素，1024×576）的**地图**，用 WASD 或方向键平移，相机边界卡在地图内。地面是一张烘焙好的**地面底图**：草地来自 AI 地表样张，石板主街、土路、溪流与岸线由脚本按 `src/town/ground-layout.ts` 的坐标画出来，4 倍放大下没有雪花噪点。旧溪边小景入口保持原样。
+俯视小镇是第二个独立入口，打开 <http://localhost:5173/town.html>：逻辑画布 320×180 当**相机**取景框，下面是一张 64×36 格（瓦片 16 像素，1024×576）的**地图**，用 WASD 或方向键平移，相机边界卡在地图内。地面是四帧烘焙好的**地面底图**：草地、石板主街、土路、溪流与岸线全部由 `src/town/ground-paint.ts` 按 `src/town/ground-layout.ts` 的坐标程序化画出，只有水面波纹逐帧移动。旧溪边小景入口保持原样。
 
 ## 常用命令
 
@@ -39,7 +39,7 @@ npm run dev
 | `npm run process:asset -- <参数>` | 把一张原始单件素材像素化成场景用的精灵 |
 | `npm run process:stone-views -- <参数>` | 把石头四视图模型表拆成四张视图并像素化 |
 | `npm run check:views -- <参数>` | 四视图堆叠闸门：对四视图模型表生成切片条带和检查图 |
-| `npm run bake:ground` | 从 AI 地表样张重新烘焙 1024×576 的地面底图 |
+| `npm run bake:ground` | 按参数重新烘焙 1024×576 的地面底图（4 帧水面动画） |
 
 ## 素材库
 
@@ -52,8 +52,7 @@ npm run dev
 | `raw.png` | AI 出的原始图（整图或单件） |
 | `views-raw.png` | 2x2 四视图模型表原图，只有四视图道具才有 |
 | `sprite.png` | 像素化后的单件精灵 |
-| `tile.png` | 无缝化后的地表材质样张，只有地面素材才有 |
-| `ground.png` | 烘焙好的整张地面底图，只有地面素材才有 |
+| `ground-0.png` … `ground-3.png` | 烘焙好的整张地面底图与水面动画帧，只有地面素材才有 |
 | `top.png`、`side.png`、`front.png`、`back.png` | 从四视图模型表拆出的四张视图，只有四视图道具才有 |
 | `slices.png`、`check.png` | 堆叠闸门的切片条带与检查图，只有过了闸门的道具才有 |
 | `notes.md` | 本地生成记录：闸门判定、重建命令、例外说明，可选 |
@@ -62,23 +61,23 @@ manifest 里每条素材的 `files` 列出自己目录内每个产物的文件�
 
 ### 地面底图烘焙
 
-俯视小镇的地面是一张 1024×576 的 PNG（`assets/library/ground-01/ground.png`），由 `scripts/bake-ground.ts` 确定性产出：AI 只出一张 1024×1024 的地表材质样张，脚本先用区域平均降到 512×512、做四边无缝化，平铺到整张地图后画石板主街、石板广场、三条土路，最后画溪流与岸线。
+俯视小镇的地面是四张 1024×576 的 PNG（`assets/library/ground-01/ground-0.png` … `ground-3.png`），由 `scripts/bake-ground.ts` 确定性产出：**全部由代码画，不用任何外部材质**。草地先按两档噪声铺大块明暗，再撒 2–5 像素的同色草叶笔触与成簇的草团，最后按噪声密度撒小花；随后叠石板主街、石板广场、三条土路与溪流。四帧的草地、铺装与岸线逐像素相同，只有水面波纹每帧向下游推一段，播起来就是活水。
 
 ```bash
 cd scene-demo
 npm run bake:ground
-# 等价于：node scripts/bake-ground.ts --texture assets/library/ground-01/raw.png \
-#   --tile assets/library/ground-01/tile.png --output assets/library/ground-01/ground.png
+# 等价于：node scripts/bake-ground.ts --dir assets/library/ground-01
 ```
 
 - 溪流、主街、广场、土路、桥位的坐标写在 `src/town/ground-layout.ts`，单位是地图像素，08 票的排版直接引用同一份常量；木桥 `BRIDGE` 是 48×16 的桥面，横跨 2.5 格宽的溪流，桥头对准东岸广场下来的土路。
-- 地面颜色数固定为 32：草地 17 色（中位切分）、石板 4 色、土路 3 色、岸线 3 色、溪水 5 色。草地先做一遍 3×3 环形模糊再量化，避免 AI 样张的逐像素杂色在 4 倍放大下变成彩色雪花；最后撒一层 3% 的邻近草色颗粒，颜色总数不变。
-- 同一张样张重跑逐像素一致，`tests/ground-bake.test.ts` 会对比两次烘焙结果和库里提交的 `ground.png`；改布局常量后记得重跑 `npm run bake:ground`。
-- 命令行只收三个路径参数；降采样方式、平滑半径、草地颜色数与颗粒比例是地面专用参数，写在 `src/town/ground-bake.ts` 的常量与 manifest 的 `processing` 里，不开放成命令行开关。
+- 画法常量与调色板集中在 `src/town/ground-paint.ts`：草地 7 档绿 + 小花 4 色 + 溪水 6 色 + 岸线 4 色 + 碎石 2 色，加上 `ground-bake.ts` 里的石板 4 色与土路 3 色，整图约 30 色，上限 64。所有随机都走 `src/town/noise.ts` 的坐标哈希，不碰 `Math.random`，同一份参数重跑逐像素一致。
+- 水面的波光是沿流向的短笔（4–8 像素一段、断口不等长），每帧整体推进「段长 / 帧数」= 3.5 像素，四帧走完一段就无缝循环；岸线内缘只向内收，桥面永远盖得住水面。
+- `tests/ground-bake.test.ts` 会比对两次烘焙结果与库里提交的四帧，并断言「水面之外逐像素不变、水面之内确实在动」；改画法或布局常量后记得重跑 `npm run bake:ground`。
+- 命令行只收一个目录参数；帧数、帧间隔、调色板是地面专用参数，写在 `src/town/ground-bake.ts`、`src/town/ground-paint.ts` 与 `src/town/constants.ts` 的常量里，不开放成命令行开关。为什么地面最终改成全程序化，见 [docs/adr/0004-procedural-ground.md](./docs/adr/0004-procedural-ground.md)。
 
 ### 重新处理一张素材
 
-素材分三种：**整图**只用来看整体风格和构图，不直接进场景；**单件**是透明背景的单张物体图，像素化后成为场景里的一个**精灵**；**地表材质样张**是给地面烘焙用的可平铺草地贴图，同样不进场景。
+素材分三种：**整图**只用来看整体风格和构图，不直接进场景；**单件**是透明背景的单张物体图，像素化后成为场景里的一个**精灵**；**地面底图**不走 AI，由 `scripts/bake-ground.ts` 程序化烘焙成四帧（见上一节）。
 
 以重新处理 `tree-02` 为例：
 
@@ -91,7 +90,7 @@ npm run process:asset -- --input assets/library/tree-02/raw.png --output assets/
 
 - `--input` / `--output`：输入的原始图和输出的处理后精灵，可以重复多组，按顺序一一对应（溪水两帧可以一次处理两张）
 - `--key` / `--tolerance`：抠掉纯色背景的底色（6 位十六进制）和容差；不需要抠图时省略
-- `--downsample`：降采样方式，`nearest`（默认）或 `box`。单件用 `nearest` 守住硬边；地面底图这类大面积图像用 `box` 区域平均，因为最近邻在一个 6×6 源块里只取 1 个像素，会把原图的颗粒放大成雪花噪点（实测数字见 `.scratch/pixel-scene` 10 号票）
+- `--downsample`：降采样方式，`nearest`（默认）或 `box`。单件用 `nearest` 守住硬边；`box` 是区域平均，用于大面积图像（最近邻在一个 6×6 源块里只取 1 个像素，会把原图的颗粒放大成雪花噪点，实测数字见 `.scratch/pixel-scene` 10 号票）
 - `--max-width` / `--max-height`：缩放到这个框内并裁掉透明边，缩放方向由 `--downsample` 决定
 - `--max-colors`：调色板颜色数上限，默认 32
 
@@ -156,9 +155,11 @@ scene-demo/
 │   │   ├── camera.ts           世界↔屏幕换算、相机边界、WASD 平移步进
 │   │   ├── input.ts            WASD 与方向键输入，失焦/指针离开窗口时清空
 │   │   ├── ground-layout.ts    地面排版坐标：溪流、主街、广场、土路、桥位
-│   │   ├── ground-bake.ts      地面烘焙纯函数：无缝化、平铺、作画、量化
+│   │   ├── ground-paint.ts     程序化作画：草地笔触、溪流波光、岸线碎石
+│   │   ├── noise.ts            确定性哈希与平滑噪声，程序化作画的随机来源
+│   │   ├── ground-bake.ts      地面烘焙：铺草地、画路与石板、叠四帧水面
 │   │   ├── scene.ts            俯视小镇骨架：createScene、地面裁切、每帧合成
-│   │   └── main.ts             俯视小镇浏览器入口：加载地面底图、显示放大与动画循环
+│   │   └── main.ts             俯视小镇浏览器入口：加载四帧地面、显示放大、水面切帧
 │   ├── pixelate.ts             像素化纯函数：抠图、最近邻与区域平均缩放、调色板量化
 │   └── style.css               页面样式
 ├── scripts/
@@ -169,7 +170,7 @@ scene-demo/
 ├── assets/
 │   ├── library/                素材库：一件一个目录，目录名就是素材 id
 │   │   ├── tree-01/            raw.png + sprite.png
-│   │   ├── ground-01/          raw.png + tile.png + ground.png
+│   │   ├── ground-01/          ground-0.png … ground-3.png（4 帧水面动画）
 │   │   ├── stone-03/           views-raw.png + 四张视图 + 闸门产物 + notes.md
 │   │   └── house-01/           俯视小镇首批 13 件：本地先建空目录 + 占位条目，产物在生成工单里填
 │   └── manifest.json           素材索引：prompt、模型、尺寸、文件清单、体积来源、处理参数
