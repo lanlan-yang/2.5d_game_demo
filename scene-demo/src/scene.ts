@@ -11,8 +11,14 @@ export const LOGICAL_HEIGHT = 180;
 /** 显示时相对逻辑画布的整数放大倍数。 */
 export const DISPLAY_SCALE = 4;
 
-/** 场景底色：清晨柔和绿意。 */
+/** 场景默认俯视角 squash，把世界纵坐标换算到屏幕像素时使用。 */
+export const SCENE_SQUASH = 0.68;
+
+/** 场景底色：清晨柔和绿意；环境底图铺满后只作为兜底。 */
 export const BACKGROUND_COLOR = packRgba(206, 230, 196);
+
+/** 远景山丘底边在逻辑画布上的屏幕纵坐标；下半部分会被草地遮住，形成前后层次。 */
+export const HILLS_BOTTOM_Y = 90;
 
 /** 大树单件在场景里的世界横坐标（锚点为树根中心）。 */
 export const TREE_X = -56;
@@ -32,13 +38,26 @@ export const WATER_FRAME_INTERVAL_MS = 333;
 /** 溪水帧实体 id 前缀。 */
 const WATER_ID_PREFIX = "water-";
 
+/** 环境底图三层精灵：天空、远景山丘、草地地面，都垫在树和溪水之后。 */
+export interface EnvironmentSprites {
+  sky: RgbaImage;
+  hills: RgbaImage;
+  grass: RgbaImage;
+}
+
+/** 精灵缓存锚点，默认取底边中心；背景层需要左上角锚点。 */
+export interface SpriteAnchor {
+  anchorX: number;
+  anchorY: number;
+}
+
 /**
  * 把处理后的 2D 像素精灵包成 ply2d 转台缓存：烘焙一次、不描边，
- * 锚点取精灵底边中心，让精灵像素按 1:1 逻辑像素落到 320×180 网格上。
+ * 默认锚点取精灵底边中心，让精灵像素按 1:1 逻辑像素落到 320×180 网格上。
  */
-export function createSpriteCache(sprite: RgbaImage): TurntableCache {
-  const anchorX = sprite.width >> 1;
-  const anchorY = sprite.height - 1;
+export function createSpriteCache(sprite: RgbaImage, anchor?: SpriteAnchor): TurntableCache {
+  const anchorX = anchor?.anchorX ?? sprite.width >> 1;
+  const anchorY = anchor?.anchorY ?? sprite.height - 1;
   const size = Math.max(sprite.width, sprite.height);
   return createTurntableCache(
     (stage) => {
@@ -56,13 +75,44 @@ export function createSpriteCache(sprite: RgbaImage): TurntableCache {
   );
 }
 
+/** 背景层使用左上角锚点，这里把屏幕左上角坐标换算成 ply2d 世界坐标；负的世界 y 让背景排在树和溪水之后。 */
+function backdropPosition(screenX: number, screenY: number): { x: number; y: number } {
+  return {
+    x: screenX - LOGICAL_WIDTH / 2,
+    y: (screenY - LOGICAL_HEIGHT / 2) / SCENE_SQUASH,
+  };
+}
+
+/** 添加一层左上角对齐屏幕坐标的背景精灵。 */
+function addBackdrop(scene: Scene, id: string, sprite: RgbaImage, screenX: number, screenY: number): void {
+  const { x, y } = backdropPosition(screenX, screenY);
+  scene.add({
+    id,
+    cache: createSpriteCache(sprite, { anchorX: 0, anchorY: 0 }),
+    x,
+    y,
+    z: 0,
+    shadow: false,
+  });
+}
+
 /**
- * 创建 320×180 的 ply2d 场景，放入处理后的像素树精灵，并按顺序放入溪水各帧精灵（默认只显示第一帧）。
- * 调用方通过 `scene.render()` 触发场景合成，把结果写进 `scene.stage`；
+ * 创建 320×180 的 ply2d 场景，按天空 → 远景山丘 → 草地 → 树 → 溪水的顺序放入精灵
+ * （溪水默认只显示第一帧）。调用方通过 `scene.render()` 触发场景合成，把结果写进 `scene.stage`；
  * 溪水帧切换用 `setWaterFrame`。
  */
-export function createPixelScene(treeSprite: RgbaImage, waterFrames: RgbaImage[] = []): Scene {
-  const scene = createScene(LOGICAL_WIDTH, LOGICAL_HEIGHT, { background: BACKGROUND_COLOR });
+export function createPixelScene(
+  treeSprite: RgbaImage,
+  waterFrames: RgbaImage[],
+  environment: EnvironmentSprites,
+): Scene {
+  const scene = createScene(LOGICAL_WIDTH, LOGICAL_HEIGHT, {
+    background: BACKGROUND_COLOR,
+    squash: SCENE_SQUASH,
+  });
+  addBackdrop(scene, "sky-01", environment.sky, 0, 0);
+  addBackdrop(scene, "hills-01", environment.hills, 0, HILLS_BOTTOM_Y - environment.hills.height + 1);
+  addBackdrop(scene, "grass-01", environment.grass, 0, LOGICAL_HEIGHT - environment.grass.height);
   scene.add({
     id: "tree-01",
     cache: createSpriteCache(treeSprite),

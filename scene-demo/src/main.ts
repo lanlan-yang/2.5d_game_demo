@@ -1,6 +1,9 @@
 import "ply2d/style.css";
 import "./style.css";
 import type { RgbaImage } from "ply2d";
+import skySpriteUrl from "../assets/processed/sky/sky-01.png";
+import hillsSpriteUrl from "../assets/processed/hills/hills-01.png";
+import grassSpriteUrl from "../assets/processed/grass/grass-01.png";
 import treeSpriteUrl from "../assets/processed/tree/tree-01.png";
 import waterFrame1Url from "../assets/processed/water/water-01.png";
 import waterFrame2Url from "../assets/processed/water/water-02.png";
@@ -42,13 +45,20 @@ async function mountScene(): Promise<void> {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("浏览器不支持 2D 画布");
 
-  const [treeSprite, waterFrame1, waterFrame2] = await Promise.all([
+  const [skySprite, hillsSprite, grassSprite, treeSprite, waterFrame1, waterFrame2] = await Promise.all([
+    loadSprite(skySpriteUrl),
+    loadSprite(hillsSpriteUrl),
+    loadSprite(grassSpriteUrl),
     loadSprite(treeSpriteUrl),
     loadSprite(waterFrame1Url),
     loadSprite(waterFrame2Url),
   ]);
   const waterFrames = [waterFrame1, waterFrame2];
-  const scene = createPixelScene(treeSprite, waterFrames);
+  const scene = createPixelScene(treeSprite, waterFrames, {
+    sky: skySprite,
+    hills: hillsSprite,
+    grass: grassSprite,
+  });
 
   const image = ctx.createImageData(LOGICAL_WIDTH, LOGICAL_HEIGHT);
   const pixels = scene.stage.buf32;

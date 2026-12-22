@@ -116,6 +116,79 @@
         "outputHeight": 76
       },
       "generatedAt": "2026-12-22"
+    },
+    {
+      "id": "sky-01",
+      "type": "single",
+      "file": "original/single/sky-01-raw.png",
+      "processedFile": "processed/sky/sky-01.png",
+      "status": "canonical",
+      "prompt": "参考图1的清晨柔和色调与16-bit像素美术风格。单独画一整张天空背景层：画面顶部是柔和的浅青蓝色，向下渐变成地平线附近的暖白与淡黄晨雾，点缀少量很淡的白色、淡粉色薄云；画面整体干净、像素颗粒清晰统一，俯视3/4视角场景的天空背景层。整张图只有天空，不要地面、不要山丘、不要草地、不要树木、不要小溪、不要太阳、不要建筑、不要文字、不要UI。填满整个画面，不需要透明背景。",
+      "model": "doubao-seedream-5-0-flash",
+      "size": "1920x1080",
+      "format": "png",
+      "source": "image-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), reference key-art-01, opaque sky (no keying needed), 1 request, prompt optimize off, watermark off",
+      "processing": {
+        "script": "scripts/process-asset.ts",
+        "cropToOpaque": true,
+        "downsample": "nearest",
+        "maxWidth": 320,
+        "maxHeight": 180,
+        "maxColors": 32,
+        "outputWidth": 320,
+        "outputHeight": 180
+      },
+      "generatedAt": "2026-12-22"
+    },
+    {
+      "id": "hills-01",
+      "type": "single",
+      "file": "original/single/hills-01-raw.png",
+      "processedFile": "processed/hills/hills-01.png",
+      "status": "canonical",
+      "prompt": "参考图1的清晨柔和色调、16-bit像素美术风格与远处山坡造型。单独画一条横向铺满画面的远景山丘带：柔和的青绿色、蓝绿色远山与草坡剪影，山坡上有朦胧的深绿色远树丛和淡淡薄雾，轮廓清晰简洁、层次分明。山丘带位于画面下方，山脊线以上全部是纯洋红色（#FF00FF）纯色背景，背景完全均匀，无渐变、无纹理、无天空、无太阳、无近景草地、无小溪、无树、无石头、无阴影、无文字、无UI。山丘带左右延伸到画面边缘。",
+      "model": "doubao-seedream-5-0-flash",
+      "size": "1920x1080",
+      "format": "png",
+      "source": "image-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), reference key-art-01, requested solid #FF00FF magenta background, 1 request, prompt optimize off, watermark off",
+      "processing": {
+        "script": "scripts/process-asset.ts",
+        "keyColor": "#FF00FF",
+        "keyTolerance": 48,
+        "cropToOpaque": true,
+        "downsample": "nearest",
+        "maxWidth": 320,
+        "maxHeight": 180,
+        "maxColors": 32,
+        "outputWidth": 320,
+        "outputHeight": 56
+      },
+      "generatedAt": "2026-12-22"
+    },
+    {
+      "id": "grass-01",
+      "type": "single",
+      "file": "original/single/grass-01-raw.png",
+      "processedFile": "processed/grass/grass-01.png",
+      "status": "canonical",
+      "prompt": "参考图1的近景草地风格与清晨柔和绿意色调。单独画一整块横向铺满画面的草地地面：略高俯视3/4视角下的一片青翠草地，草地占据画面下方约三分之二（草坡上边缘位于画面高度约三分之一处），草色由亮黄绿到深绿有柔和明暗层次，点缀少量白色、黄色、粉色小野花和细小草叶纹理，草地整体平坦连续。草地上边缘是自然起伏的草坡轮廓线；草坡线以上全部是纯洋红色（#FF00FF）纯色背景，背景完全均匀，无渐变、无纹理、无天空、无山丘、无小溪、无树木、无石头、无阴影、无文字、无UI。草地左右延伸到画面边缘并铺满画面底部。",
+      "model": "doubao-seedream-5-0-flash",
+      "size": "1920x1080",
+      "format": "png",
+      "source": "image-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), reference key-art-01, requested solid #FF00FF magenta background, regenerated once with a higher grass horizon for the 320x180 layout (2 requests total, each 1 image, no auto retry), prompt optimize off, watermark off",
+      "processing": {
+        "script": "scripts/process-asset.ts",
+        "keyColor": "#FF00FF",
+        "keyTolerance": 48,
+        "cropToOpaque": true,
+        "downsample": "nearest",
+        "maxWidth": 320,
+        "maxHeight": 180,
+        "maxColors": 32,
+        "outputWidth": 320,
+        "outputHeight": 118
+      },
+      "generatedAt": "2026-12-22"
     }
   ]
 }
