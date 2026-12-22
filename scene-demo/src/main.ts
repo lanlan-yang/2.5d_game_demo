@@ -103,8 +103,6 @@ async function mountScene(): Promise<void> {
   const frameBuffer = new Uint8ClampedArray(pixels.buffer, pixels.byteOffset, pixels.byteLength);
 
   let currentFrame = 0;
-  let pointerX = 0;
-  let pointerY = 0;
 
   const drawFrame = (): void => {
     scene.render();
@@ -112,12 +110,14 @@ async function mountScene(): Promise<void> {
     ctx.putImageData(image, 0, 0);
   };
 
-  // 鼠标相对画布中心的归一化位置（-1..1）驱动多层视差；移到画布外时夹在边缘。
+  // 鼠标相对画布中心的归一化位置驱动多层视差，超界由 applyPointerParallax 夹回 ±1。
   window.addEventListener("pointermove", (event) => {
     const rect = canvas.getBoundingClientRect();
-    pointerX = Math.max(-1, Math.min(1, (event.clientX - (rect.left + rect.width / 2)) / (rect.width / 2)));
-    pointerY = Math.max(-1, Math.min(1, (event.clientY - (rect.top + rect.height / 2)) / (rect.height / 2)));
-    applyPointerParallax(scene, pointerX, pointerY);
+    applyPointerParallax(
+      scene,
+      (event.clientX - (rect.left + rect.width / 2)) / (rect.width / 2),
+      (event.clientY - (rect.top + rect.height / 2)) / (rect.height / 2),
+    );
   });
 
   setWaterFrame(scene, currentFrame);
@@ -137,8 +137,8 @@ async function mountScene(): Promise<void> {
       setWaterFrame(scene, currentFrame);
       nextWaterSwitchMs = nowMs + WATER_FRAME_INTERVAL_MS;
     }
+    // stepPlantSway 会结算摆动并重新合成当前鼠标视差偏移。
     stepPlantSway(scene, elapsedSeconds, dt);
-    applyPointerParallax(scene, pointerX, pointerY);
     drawFrame();
     window.requestAnimationFrame(animate);
   };

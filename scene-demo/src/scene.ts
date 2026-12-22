@@ -28,39 +28,47 @@ export const WATER_FRAME_INTERVAL_MS = 333;
 const WATER_ID_PREFIX = "water-";
 
 /** 鼠标移到画面边缘时，各层在逻辑画布上允许的横向最大视差像素；越靠前的层移动越多，远景不动。 */
-export const PARALLAX_DEPTH_PX = {
+const PARALLAX_DEPTH_PX = {
   backdrop: 0,
   water: 1,
   plant: 2,
   stone: 3,
 } as const;
 
+/** 竖向视差更克制：只有近景植被和石头最多竖移 1 像素，背景和溪水不动，避免画面上下露边。 */
+const PARALLAX_VERTICAL_PX = {
+  backdrop: 0,
+  water: 0,
+  plant: 1,
+  stone: 1,
+} as const;
+
 /** 参与轻动效的层名。 */
-export type MotionLayer = keyof typeof PARALLAX_DEPTH_PX;
+type MotionLayer = keyof typeof PARALLAX_DEPTH_PX;
 
 /** 植物微摆的微风角速度（弧度/秒），慢到看不出规律。 */
 const SWAY_WIND_SPEED = 0.9;
 
 /**
  * 每株植物的横向摆动参数。真正算位移的是 ply2d/rig 的 `stepFlexibleProps`（ply2d 的柔性道具摆动求解器）：
- * `swayX` 是微风的横向推力上限，`freq` / `zeta` 控制回摆快慢与阻尼，`phase` 让每株错开节奏。
+ * `windAmplitude` 是微风的横向推力上限，`freq` / `zeta` 控制回摆快慢与阻尼，`phase` 让每株错开节奏。
  */
 interface PlantSwayConfig {
-  /** 最大横向摆幅（逻辑像素附近） */
-  swayX: number;
+  /** 微风横向推力幅值（经求解器换算成约 1–2 像素的摆幅） */
+  windAmplitude: number;
   phase: number;
   freq: number;
   zeta: number;
 }
 
 /** 花草丛微摆：幅度略大、节奏轻快。 */
-const CLUMP_SWAY: Omit<PlantSwayConfig, "phase"> = { swayX: 1.8, freq: 1.9, zeta: 0.45 };
+const CLUMP_SWAY: Omit<PlantSwayConfig, "phase"> = { windAmplitude: 1.8, freq: 1.9, zeta: 0.45 };
 
 /** 灌木微摆：比花草稳一些。 */
-const BUSH_SWAY: Omit<PlantSwayConfig, "phase"> = { swayX: 1.5, freq: 1.8, zeta: 0.5 };
+const BUSH_SWAY: Omit<PlantSwayConfig, "phase"> = { windAmplitude: 1.5, freq: 1.8, zeta: 0.5 };
 
 /** 大树微摆：幅度更小、回摆更慢，像树冠被风轻轻带了一下。 */
-const TREE_SWAY: Omit<PlantSwayConfig, "phase"> = { swayX: 1.1, freq: 1.3, zeta: 0.55 };
+const TREE_SWAY: Omit<PlantSwayConfig, "phase"> = { windAmplitude: 1.1, freq: 1.3, zeta: 0.55 };
 
 /** 一株植物微摆的运行时状态：配置 + ply2d 柔性道具对象（`bx` 是求解器算出的横向偏移）。 */
 interface PlantSway {
@@ -204,6 +212,7 @@ function registerMotion(scene: Scene, entity: SceneEntity, layer: MotionLayer, s
   const sway: PlantSway | undefined = swayConfig
     ? {
         config: swayConfig,
+        // flex 是 ply2d FlexibleProp 必填字段，当前只用它的横向摆动求解。
         prop: { x: entity.x, y: entity.y, flex: 1, freq: swayConfig.freq, zeta: swayConfig.zeta },
       }
     : undefined;
@@ -213,10 +222,8 @@ function registerMotion(scene: Scene, entity: SceneEntity, layer: MotionLayer, s
 /** 把当前鼠标视差与植物摆动合成为整数逻辑像素偏移，写回每个实体的位置。 */
 function applyMotionOffsets(state: MotionState): void {
   for (const entry of state.entries) {
-    const depth = PARALLAX_DEPTH_PX[entry.layer];
-    const parallaxX = Math.round(-state.pointerX * depth);
-    // 竖向视差更克制：前景最多 1 像素，背景和溪水不动，避免画面上下露边。
-    const parallaxY = Math.round(-state.pointerY * Math.round(depth / 3));
+    const parallaxX = Math.round(-state.pointerX * PARALLAX_DEPTH_PX[entry.layer]);
+    const parallaxY = Math.round(-state.pointerY * PARALLAX_VERTICAL_PX[entry.layer]);
     const swayX = entry.sway ? Math.round(entry.sway.prop.bx ?? 0) : 0;
     entry.entity.x = entry.baseX + parallaxX + swayX;
     // 实体 y 是世界坐标，除以 squash 后正好对应整数屏幕像素位移。
@@ -293,9 +300,9 @@ export function stepPlantSway(scene: Scene, time: number, dt: number): void {
   for (const entry of state.entries) {
     const sway = entry.sway;
     if (!sway) continue;
-    const { swayX, phase } = sway.config;
+    const { windAmplitude, phase } = sway.config;
     // 风本身按正弦在正负之间缓慢变化，植物才会左右来回摆而不是一直歪向一边。
-    const windX = swayX * Math.sin(time * SWAY_WIND_SPEED + phase);
+    const windX = windAmplitude * Math.sin(time * SWAY_WIND_SPEED + phase);
     stepFlexibleProps([sway.prop], { t: time, dt, wind: [windX, 0] });
   }
   applyMotionOffsets(state);

@@ -385,13 +385,17 @@ describe("light motion", () => {
     expect(scene.stage.buf32[(163 + localY) * LOGICAL_WIDTH + (198 - 3 + localX)]).toBe(stoneColor);
     expect(scene.stage.buf32[5 * LOGICAL_WIDTH + 5]).toBe(skySampleLeft);
 
-    // 超界输入夹回 ±1；鼠标上下移动只让前景竖移 1 像素，背景和溪水不动。
+    // 超界输入夹回 ±1；鼠标移到上边缘时，近景植被和石头竖移 1 屏幕像素，背景和溪水不动。
     applyPointerParallax(scene, 5, -5);
     const stoneStart = base.get("stone-02");
     const stoneEntity = scene.get("stone-02");
-    if (!stoneStart || !stoneEntity) throw new Error("找不到 stone-02 实体");
+    const clumpStart = base.get("clump-01");
+    const clumpEntity = scene.get("clump-01");
+    if (!stoneStart || !stoneEntity || !clumpStart || !clumpEntity) throw new Error("找不到近景实体");
     expect(stoneEntity.x - stoneStart.x).toBe(-3);
     expect((stoneEntity.y - stoneStart.y) * SCENE_SQUASH).toBeCloseTo(1, 10);
+    expect(clumpEntity.x - clumpStart.x).toBe(-2);
+    expect((clumpEntity.y - clumpStart.y) * SCENE_SQUASH).toBeCloseTo(1, 10);
     expect(scene.get("sky-01")?.y).toBe(base.get("sky-01")?.y);
     expect(scene.get("water-01")?.y).toBe(base.get("water-01")?.y);
   });
