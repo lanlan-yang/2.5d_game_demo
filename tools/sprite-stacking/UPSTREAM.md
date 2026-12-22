@@ -13,6 +13,8 @@
 | 许可证 | MIT，Copyright (c) 2026 Daniel White，全文见同目录 `LICENSE` |
 | 复制日期 | 2026-12-22 |
 
+许可证文件来自上游仓库根目录 `ply2d/LICENSE`：上游技能目录 `skills/sprite-stacking/` 本身不带 LICENSE，所以连仓库根的许可证一起复制过来。
+
 ## 目录
 
 ```

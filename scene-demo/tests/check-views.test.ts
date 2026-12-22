@@ -4,7 +4,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { decodePng } from "ply2d/importers/png";
 
 /** scene-demo/ 目录，测试里的相对路径都从它出发。 */
@@ -37,52 +37,45 @@ function runGate(args: string[]): Promise<GateResult> {
 }
 
 describe.skipIf(!existsSync(VENV_PYTHON))("check:views 命令行闸门", () => {
-  let outputDir = "";
-
-  afterAll(async () => {
-    if (outputDir) await rm(outputDir, { recursive: true, force: true });
-  });
-
   it("用石头四视图模型表跑出切片条带、检查图和转台页面", { timeout: 120_000 }, async () => {
-    outputDir = await mkdtemp(join(tmpdir(), "sprite-gate-"));
-    const result = await runGate([
-      "--input",
-      STONE_VIEWS,
-      "--name",
-      "stone-03",
-      "--out",
-      outputDir,
-      "--slices",
-      "36",
-      "--bg-tol",
-      "60",
-    ]);
+    const outputDir = await mkdtemp(join(tmpdir(), "sprite-gate-"));
+    try {
+      // 不传 --bg-tol，顺带验证闸门默认容差对带噪点的洋红底可用。
+      const result = await runGate(["--input", STONE_VIEWS, "--name", "stone-03", "--out", outputDir, "--slices", "36"]);
 
-    expect(result.code, result.output).toBe(0);
+      expect(result.code, result.output).toBe(0);
 
-    const strip = await decodePng(new Uint8Array(await readFile(join(outputDir, "slices.png"))));
-    expect(strip.width % 36, "切片条带宽度应能被切片数整除").toBe(0);
-    expect(strip.width / 36).toBeGreaterThan(0);
-    expect(strip.height).toBeGreaterThan(0);
+      const strip = await decodePng(new Uint8Array(await readFile(join(outputDir, "slices.png"))));
+      expect(strip.width % 36, "切片条带宽度应能被切片数整除").toBe(0);
+      expect(strip.width / 36).toBeGreaterThan(0);
+      expect(strip.height).toBeGreaterThan(0);
 
-    const check = await decodePng(new Uint8Array(await readFile(join(outputDir, "check.png"))));
-    expect(check.width).toBeGreaterThan(0);
-    expect(check.height).toBeGreaterThan(0);
-    expect(check.data.length).toBeGreaterThan(4 * 100 * 100);
+      const check = await decodePng(new Uint8Array(await readFile(join(outputDir, "check.png"))));
+      expect(check.width).toBeGreaterThan(0);
+      expect(check.height).toBeGreaterThan(0);
+      expect(check.data.length).toBeGreaterThan(4 * 100 * 100);
 
-    expect(existsSync(join(outputDir, "viewer.html"))).toBe(true);
+      expect(existsSync(join(outputDir, "viewer.html"))).toBe(true);
+    } finally {
+      await rm(outputDir, { recursive: true, force: true });
+    }
   });
 
   it("输入文件不存在时以非零退出码失败", { timeout: 120_000 }, async () => {
-    const result = await runGate([
-      "--input",
-      join(SCENE_DIR, "assets", "original", "single", "no-such-views.png"),
-      "--name",
-      "ghost",
-      "--out",
-      join(tmpdir(), "sprite-gate-missing"),
-    ]);
+    const outputDir = await mkdtemp(join(tmpdir(), "sprite-gate-missing-"));
+    try {
+      const result = await runGate([
+        "--input",
+        join(SCENE_DIR, "assets", "original", "single", "no-such-views.png"),
+        "--name",
+        "ghost",
+        "--out",
+        outputDir,
+      ]);
 
-    expect(result.code).not.toBe(0);
+      expect(result.code).not.toBe(0);
+    } finally {
+      await rm(outputDir, { recursive: true, force: true });
+    }
   });
 });

@@ -33,12 +33,7 @@ interface GateOptions {
   forwarded: string[];
 }
 
-function parseArgs(argv: string[]): GateOptions | null {
-  if (argv.includes("--help") || argv.includes("-h")) {
-    console.log(USAGE);
-    return null;
-  }
-
+function parseArgs(argv: string[]): GateOptions {
   let input = "";
   let name = "";
   let outDir = "";
@@ -50,19 +45,16 @@ function parseArgs(argv: string[]): GateOptions | null {
       const value = argv[i + 1];
       if (!value) throw new Error(`${arg} 缺少取值`);
       if (arg === "--input") input = value;
-      if (arg === "--name") name = value;
-      if (arg === "--out") outDir = value;
+      else if (arg === "--name") name = value;
+      else outDir = value;
       i++;
       continue;
     }
     if (arg === "--preview" || arg === "--html") {
       throw new Error(`${arg} 由闸门命令固定为输出目录下的 check.png / viewer.html，不要再传`);
     }
-    // --round 是上游唯一的布尔开关，其余都是「开关 + 取值」，成对转发即可。
+    // 其余 token 原样转发，`--x y` 和 `--x=y` 两种写法都交给上游 argparse 自己认。
     forwarded.push(arg);
-    if (arg !== "--round" && argv[i + 1] !== undefined) {
-      forwarded.push(argv[++i]);
-    }
   }
 
   if (!input || !name) throw new Error("必须提供 --input 与 --name，--help 查看用法");
@@ -86,14 +78,21 @@ function buildPythonArgs(options: GateOptions): string[] {
     join(options.outDir, "viewer.html"),
     ...options.forwarded,
   ];
-  // 调用方没指定背景容差时用闸门默认值，免得每次手抄一遍。
-  if (!options.forwarded.includes("--bg-tol")) args.push("--bg-tol", DEFAULT_BG_TOL);
+  // 调用方没指定背景容差时用闸门默认值，免得每次手抄一遍；打一行提示，别让它变成隐式改写。
+  if (!options.forwarded.some((arg) => /^--bg-tol(=|$)/.test(arg))) {
+    console.log(`未传 --bg-tol，使用闸门默认 ${DEFAULT_BG_TOL}（AI 生成的洋红底带压缩噪点）`);
+    args.push("--bg-tol", DEFAULT_BG_TOL);
+  }
   return args;
 }
 
 async function main(): Promise<void> {
-  const options = parseArgs(process.argv.slice(2));
-  if (!options) return;
+  const argv = process.argv.slice(2);
+  if (argv.includes("--help") || argv.includes("-h")) {
+    console.log(USAGE);
+    return;
+  }
+  const options = parseArgs(argv);
 
   if (!existsSync(VENV_PYTHON)) {
     throw new Error(
@@ -117,6 +116,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : error);
+  console.error(error);
   process.exitCode = 1;
 });

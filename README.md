@@ -73,7 +73,7 @@ npm run check:views -- --input assets/original/single/stone-03-views-raw.png --n
 
 - `--input` / `--name`：2x2 四视图模型表和素材名，必填；输出目录默认 `assets/checks/<素材名>/`，可以用 `--out` 改
 - 其余参数（`--slices`、`--shade`、`--bg-tol` 等）原样转发给上游 `views_to_slices.py`；`--bg-tol` 不传时用 60，因为 AI 生成的洋红底带压缩噪点，上游默认的 28 抠不干净
-- 产物：`slices.png` 切片条带、`check.png` 检查图（四视图 + 8 角度转台 + 1:1 瓦片 + 爆炸图）入版本库；`viewer.html` 交互式转台只本地看，已在 `.gitignore` 里
+- 产物：`slices.png` 切片条带、`check.png` 检查图（四视图 + 8 角度转台 + 1:1 瓦片 + 爆炸图）入版本库；`viewer.html` 交互式转台只本地看（石头这一件约 150 KB），已在 `scene-demo/.gitignore` 里排除
 - 退出码非零表示闸门失败（文件缺失、视图数量不对、图片为空等），失败只回退这一件素材，不自动重试生成
 
 ### 石头四视图（精灵堆叠实验）
@@ -119,7 +119,7 @@ scene-demo/
 ├── assets/
 │   ├── original/               原始 AI 素材（整图、单件）
 │   ├── processed/              像素化后的精灵
-│   ├── checks/                 闸门产物：按素材归档的切片条带与检查图
+│   ├── checks/                 闸门产物：按素材归档的切片条带与检查图（跑过闸门后才有）
 │   └── manifest.json           素材记录：prompt、模型、尺寸、来源、处理参数
 └── tests/                      像素化、场景合成、页面快照、闸门命令行测试
 ```
