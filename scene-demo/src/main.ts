@@ -4,7 +4,15 @@ import type { RgbaImage } from "ply2d";
 import skySpriteUrl from "../assets/processed/sky/sky-01.png";
 import hillsSpriteUrl from "../assets/processed/hills/hills-01.png";
 import grassSpriteUrl from "../assets/processed/grass/grass-01.png";
-import treeSpriteUrl from "../assets/processed/tree/tree-01.png";
+import tree1Url from "../assets/processed/tree/tree-01.png";
+import tree2Url from "../assets/processed/tree/tree-02.png";
+import tree3Url from "../assets/processed/tree/tree-03.png";
+import bushUrl from "../assets/processed/bush/bush-01.png";
+import clump1Url from "../assets/processed/clump/clump-01.png";
+import clump2Url from "../assets/processed/clump/clump-02.png";
+import clump3Url from "../assets/processed/clump/clump-03.png";
+import stone1Url from "../assets/processed/stone/stone-01.png";
+import stone2Url from "../assets/processed/stone/stone-02.png";
 import waterFrame1Url from "../assets/processed/water/water-01.png";
 import waterFrame2Url from "../assets/processed/water/water-02.png";
 import {
@@ -45,19 +53,47 @@ async function mountScene(): Promise<void> {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("浏览器不支持 2D 画布");
 
-  const [skySprite, hillsSprite, grassSprite, treeSprite, waterFrame1, waterFrame2] = await Promise.all([
+  const [
+    sky,
+    hills,
+    grass,
+    tree1,
+    tree2,
+    tree3,
+    bush,
+    clump1,
+    clump2,
+    clump3,
+    stone1,
+    stone2,
+    water1,
+    water2,
+  ] = await Promise.all([
     loadSprite(skySpriteUrl),
     loadSprite(hillsSpriteUrl),
     loadSprite(grassSpriteUrl),
-    loadSprite(treeSpriteUrl),
+    loadSprite(tree1Url),
+    loadSprite(tree2Url),
+    loadSprite(tree3Url),
+    loadSprite(bushUrl),
+    loadSprite(clump1Url),
+    loadSprite(clump2Url),
+    loadSprite(clump3Url),
+    loadSprite(stone1Url),
+    loadSprite(stone2Url),
     loadSprite(waterFrame1Url),
     loadSprite(waterFrame2Url),
   ]);
-  const waterFrames = [waterFrame1, waterFrame2];
-  const scene = createPixelScene(treeSprite, waterFrames, {
-    sky: skySprite,
-    hills: hillsSprite,
-    grass: grassSprite,
+  const waterFrames = [water1, water2];
+  const scene = createPixelScene({
+    sky,
+    hills,
+    grass,
+    trees: [tree1, tree2, tree3],
+    bush,
+    clumps: [clump1, clump2, clump3],
+    stones: [stone1, stone2],
+    waterFrames,
   });
 
   const image = ctx.createImageData(LOGICAL_WIDTH, LOGICAL_HEIGHT);
@@ -73,6 +109,7 @@ async function mountScene(): Promise<void> {
 
   let currentFrame = 0;
   drawFrame(currentFrame);
+  canvas.dataset.sceneReady = "true";
   window.setInterval(() => {
     currentFrame = (currentFrame + 1) % waterFrames.length;
     drawFrame(currentFrame);
