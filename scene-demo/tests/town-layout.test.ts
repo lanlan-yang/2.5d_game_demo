@@ -15,6 +15,7 @@ import {
 } from "../src/town/constants";
 import {
   BRIDGE,
+  DIRT_PATHS,
   MAIN_STREET,
   PLAZA,
   SAKURA_PATH,
@@ -29,7 +30,7 @@ import {
   type TownAssetId,
   type TownZone,
 } from "../src/town/layout";
-import type { TownPropImages } from "../src/town/props";
+import { resolveTownPropSprite, type TownPropImages } from "../src/town/props";
 import { createTownScene, populateTownLayout, renderTown } from "../src/town/scene";
 
 /** 素材库根目录：排版测试直接读库里提交的 13 件精灵与地面底图。 */
@@ -147,16 +148,15 @@ describe("town layout table", () => {
 
     for (const placement of footprinted) {
       const footprint = placement.footprint!;
-      expect(placement.x, `${placement.id} 锚点应取占位底边中心`).toBe(
-        (footprint.col + footprint.cols / 2) * TILE_SIZE,
-      );
-      expect(placement.y, `${placement.id} 锚点应取占位底边`).toBe(
-        (footprint.row + footprint.rows) * TILE_SIZE,
-      );
+      const left = footprint.col * TILE_SIZE;
+      const right = (footprint.col + footprint.cols) * TILE_SIZE;
+      const bottom = (footprint.row + footprint.rows) * TILE_SIZE;
+      expect(placement.x, `${placement.id} 锚点应取占位底边中心`).toBe((left + right) / 2);
+      expect(placement.y, `${placement.id} 锚点应取占位底边`).toBe(bottom);
       expect(footprint.col).toBeGreaterThanOrEqual(0);
       expect(footprint.row).toBeGreaterThanOrEqual(0);
-      expect((footprint.col + footprint.cols) * TILE_SIZE).toBeLessThanOrEqual(MAP_WIDTH);
-      expect((footprint.row + footprint.rows) * TILE_SIZE).toBeLessThanOrEqual(MAP_HEIGHT);
+      expect(right).toBeLessThanOrEqual(MAP_WIDTH);
+      expect(bottom).toBeLessThanOrEqual(MAP_HEIGHT);
 
       // 占位里的每个像素都要离溪流中心线超过「半宽 + 岸线」，不能压进水面或岸线。
       for (let y = footprint.row * TILE_SIZE; y < (footprint.row + footprint.rows) * TILE_SIZE; y++) {
@@ -191,7 +191,7 @@ describe("town layout table", () => {
     const torii = byId.get("torii-01")!;
     const sakuraEnd = SAKURA_PATH.points[SAKURA_PATH.points.length - 1];
     expect(torii.x).toBe(sakuraEnd.x);
-    expect(torii.y).toBeGreaterThanOrEqual(sakuraEnd.y);
+    expect(torii.y).toBe(sakuraEnd.y + TILE_SIZE / 2);
 
     const well = byId.get("well-01")!;
     expect(rectContains(PLAZA, well.x, well.y)).toBe(true);
@@ -209,6 +209,61 @@ describe("town layout table", () => {
       expect(placement.x).toBeLessThan(MAP_WIDTH);
       expect(placement.y).toBeGreaterThan(0);
       expect(placement.y).toBeLessThanOrEqual(MAP_HEIGHT);
+    }
+  });
+
+  it("keeps every sprite inside the map bounds", () => {
+    for (const placement of TOWN_PLACEMENTS) {
+      const resolved = resolveTownPropSprite(sprites[placement.asset]);
+      const left = placement.x - resolved.anchorX;
+      const top = placement.y - resolved.anchorY;
+      expect(left, `${placement.id} 左侧出图`).toBeGreaterThanOrEqual(0);
+      expect(top, `${placement.id} 顶部出图`).toBeGreaterThanOrEqual(0);
+      expect(left + resolved.image.width, `${placement.id} 右侧出图`).toBeLessThanOrEqual(
+        MAP_WIDTH,
+      );
+      expect(top + resolved.image.height, `${placement.id} 底部出图`).toBeLessThanOrEqual(
+        MAP_HEIGHT,
+      );
+    }
+  });
+
+  it("keeps sprites off the water, street, plaza and dirt paths except where they belong", () => {
+    for (const placement of TOWN_PLACEMENTS) {
+      const resolved = resolveTownPropSprite(sprites[placement.asset]);
+      const left = placement.x - resolved.anchorX;
+      const top = placement.y - resolved.anchorY;
+      const { width, height, data } = resolved.image;
+      const isBridge = placement.asset === "bridge-01";
+      const isTorii = placement.asset === "torii-01";
+      const isHouse = placement.id === "house-01";
+      const isOnPlaza = placement.id === "well-01" || placement.id === "lantern-03";
+
+      for (let py = 0; py < height; py++) {
+        for (let px = 0; px < width; px++) {
+          if (data[(py * width + px) * 4 + 3] === 0) continue;
+          const wx = left + px;
+          const wy = top + py;
+          const point = [wx + 0.5, wy + 0.5] as const;
+
+          if (!isBridge && distanceToPolyline(point[0], point[1], STREAM.points) <= STREAM.width / 2) {
+            throw new Error(`${placement.id} 压到溪水 (${wx},${wy})`);
+          }
+          if (!isHouse && rectContains(MAIN_STREET, wx, wy)) {
+            throw new Error(`${placement.id} 压到主街 (${wx},${wy})`);
+          }
+          if (!isOnPlaza && rectContains(PLAZA, wx, wy)) {
+            throw new Error(`${placement.id} 压到广场 (${wx},${wy})`);
+          }
+          if (!isBridge && !isTorii) {
+            for (const stroke of DIRT_PATHS) {
+              if (distanceToPolyline(point[0], point[1], stroke.points) <= stroke.width / 2) {
+                throw new Error(`${placement.id} 压到土路 (${wx},${wy})`);
+              }
+            }
+          }
+        }
+      }
     }
   });
 });

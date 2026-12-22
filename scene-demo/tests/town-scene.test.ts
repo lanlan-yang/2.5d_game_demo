@@ -39,7 +39,7 @@ function countBrokenPixels(pixels: Uint32Array): { fallback: number; transparent
 }
 
 describe("town scene ground", () => {
-  it("creates a 320x180 canvas with squash 0.97 and a camera starting on the north-bank street", () => {
+  it("creates a 320x180 canvas with squash 0.97 and a camera starting on the east-bank main street", () => {
     const scene = createTownScene();
 
     expect(scene.stage.aw).toBe(LOGICAL_WIDTH);

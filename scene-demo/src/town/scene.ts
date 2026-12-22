@@ -13,7 +13,7 @@ import { TOWN_INITIAL_CAMERA, TOWN_PLACEMENTS, type TownAssetId } from "./layout
 import { resolveTownPropSprite, type TownPropImages } from "./props";
 
 /**
- * 建一个 320×180 的俯视小镇骨架：squash 0.97、相机初始落在地图中央的北岸街区、
+ * 建一个 320×180 的俯视小镇骨架：squash 0.97、相机初始落在东岸北部主街西段、
  * 相机边界卡住地图四边。地面底图由 04 票的烘焙脚本产出，这里只负责按相机位置裁一块画上去。
  */
 export function createTownScene(): Scene {

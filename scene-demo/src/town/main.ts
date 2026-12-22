@@ -65,7 +65,13 @@ async function loadTownSprites(): Promise<Record<TownAssetId, TownPropImages>> {
       const urls = TOWN_SPRITE_URLS[asset];
       const [sprite, voxel] = await Promise.all([
         loadRgbaImage(urls.sprite),
-        urls.voxel ? loadRgbaImage(urls.voxel) : Promise.resolve(undefined),
+        // 体素烘焙图读取失败时退回单层精灵，不让一件小道具拖垮整个场景。
+        urls.voxel
+          ? loadRgbaImage(urls.voxel).catch((error: unknown) => {
+              console.warn("体素烘焙图加载失败，退回单层精灵", error);
+              return undefined;
+            })
+          : Promise.resolve(undefined),
       ]);
       const images: TownPropImages = {
         // 只有带体素烘焙图的石头算四视图路线，其余按单层 sprite 解析；与 manifest 结论一致。
