@@ -57,21 +57,21 @@ export const PLAZA: GroundRect = { x: 656, y: 48, width: 64, height: 144 };
 /** 木桥：48×16 的桥面横跨溪流，`x` / `y` 是桥面左上角；08 票按底边中心 `(556, 286)` 摆精灵。 */
 export const BRIDGE: GroundRect = { x: 532, y: 270, width: 48, height: 16 };
 
-/** 东岸：广场 → 北桥头的土路。 */
+/** 东岸：广场 → 北桥头的土路，末端伸进桥面范围内，铺桥时不会露缝。 */
 export const BRIDGE_APPROACH: GroundStroke = {
   width: 24,
   points: [
     { x: 684, y: 192 },
     { x: 648, y: 222 },
-    { x: 584, y: 266 },
+    { x: 566, y: 276 },
   ],
 };
 
-/** 西岸：南桥头 → 枫林的小径。 */
+/** 西岸：南桥头 → 枫林的小径，起点也在桥面范围内。 */
 export const MAPLE_TRAIL: GroundStroke = {
   width: 24,
   points: [
-    { x: 552, y: 286 },
+    { x: 552, y: 282 },
     { x: 500, y: 330 },
     { x: 440, y: 392 },
     { x: 376, y: 444 },

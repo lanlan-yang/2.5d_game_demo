@@ -24,6 +24,9 @@ export const PAN_SPEED_PX_PER_SEC = 90;
 /** 平移起停的阻尼时间常数（秒）：按下后速度按指数逼近满速，松手后按同一节奏停下。 */
 export const PAN_DAMPING_SECONDS = 0.12;
 
+/** 地面底图还没加载出来时的兜底草地色，只在加载失败时用。 */
+export const GROUND_FALLBACK_COLOR = packRgba(124, 158, 86);
+
 /** 场景兜底底色：相机边界正确时不该出现在画面上。 */
 export const BACKGROUND_COLOR = packRgba(44, 52, 38);
 

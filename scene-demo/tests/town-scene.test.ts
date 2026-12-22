@@ -12,6 +12,7 @@ import {
   MAP_WIDTH,
   TOWN_SQUASH,
 } from "../src/town/constants";
+import { GROUND_MAX_COLORS } from "../src/town/ground-bake";
 import { createTownScene, renderTown } from "../src/town/scene";
 
 /** 04 票烘焙出来的地面底图，小镇场景的画面底子。 */
@@ -67,13 +68,13 @@ describe("town scene ground", () => {
     }
   });
 
-  it("shows at most the baked ground's 32 colours and never the fallback colour", () => {
+  it("shows at most the baked ground's colour cap and never the fallback colour", () => {
     const scene = createTownScene();
     renderTown(scene, ground);
 
     const colors = new Set<number>();
     for (const color of scene.stage.buf32) colors.add(color);
-    expect(colors.size).toBeLessThanOrEqual(32);
+    expect(colors.size).toBeLessThanOrEqual(GROUND_MAX_COLORS);
     expect(countBrokenPixels(scene.stage.buf32).fallback).toBe(0);
   });
 

@@ -27,6 +27,10 @@ const GRASS_GRAIN_RATIO = 0.03;
 /** 颗粒只会替换成这个距离以内的草色，避免亮暗大跳。 */
 const GRASS_GRAIN_MAX_DISTANCE = 26 * 26 * 3;
 
+/** 石板一格的宽高：主街与广场共用同一套错缝，铺装连成一片。 */
+const STONE_SLAB_WIDTH = 18;
+const STONE_SLAB_HEIGHT = 10;
+
 /** 石板沟缝、深、中、亮四档。 */
 const STONE_COLORS: RgbColor[] = [
   { r: 108, g: 106, b: 100 },
@@ -70,7 +74,7 @@ function smoothstep01(t: number): number {
   return t * t * (3 - 2 * t);
 }
 
-/** 像素离最近一条边的归一化权重：贴边为 1，进到 band 像素以内降为 0。 */
+/** 像素离最近一条边的权重：贴边为 1，离边 band 像素及以上为 0，中间平滑过渡。 */
 function edgeWeight(position: number, size: number, band: number): number {
   const distance = Math.min(position, size - 1 - position);
   if (distance >= band) return 0;
@@ -82,7 +86,7 @@ function edgeWeight(position: number, size: number, band: number): number {
  * 贴边的像素完全取平移副本，而平移副本的左右两列在原图里正好相邻，
  * 所以拼起来上下左右都接得上；中间区域权重为 0，纹理不被抹糊。
  */
-export function wrapBlend(tile: RgbaImage, band = 64): RgbaImage {
+function blendWrapped(tile: RgbaImage, band = 64): RgbaImage {
   const { width, height, data } = tile;
   const result = new Uint8ClampedArray(data.length);
   const halfWidth = Math.floor(width / 2);
@@ -91,19 +95,18 @@ export function wrapBlend(tile: RgbaImage, band = 64): RgbaImage {
     const shiftedRow = ((y + halfHeight) % height) * width;
     for (let x = 0; x < width; x++) {
       const alpha = Math.max(edgeWeight(x, width, band), edgeWeight(y, height, band));
-      const source = (y * width + x) * 4;
-      const target = (shiftedRow + ((x + halfWidth) % width)) * 4;
-      const dst = source;
+      const dst = (y * width + x) * 4;
       if (alpha <= 0) {
-        result[dst] = data[source];
-        result[dst + 1] = data[source + 1];
-        result[dst + 2] = data[source + 2];
-        result[dst + 3] = data[source + 3];
+        result[dst] = data[dst];
+        result[dst + 1] = data[dst + 1];
+        result[dst + 2] = data[dst + 2];
+        result[dst + 3] = data[dst + 3];
         continue;
       }
+      const shifted = (shiftedRow + ((x + halfWidth) % width)) * 4;
       for (let channel = 0; channel < 3; channel++) {
         result[dst + channel] = Math.round(
-          data[source + channel] * (1 - alpha) + data[target + channel] * alpha,
+          data[dst + channel] * (1 - alpha) + data[shifted + channel] * alpha,
         );
       }
       result[dst + 3] = 255;
@@ -113,14 +116,14 @@ export function wrapBlend(tile: RgbaImage, band = 64): RgbaImage {
 }
 
 /**
- * 从 AI 地表样张做出一张可平铺的 512×512 样张：先用区域平均缩到目标尺寸
- * （大面积贴图不用最近邻，避免把颗粒放大成雪花），再做无缝化。
+ * 从 AI 地表样张做出一张可平铺的 512×512 样张：区域平均缩到目标尺寸
+ * （大面积贴图不用最近邻，避免把颗粒放大成雪花）→ 无缝化 → 抹掉逐像素杂色。
+ * 抹平放在无缝化之后：3×3 环形均值四边回绕，不会把接缝重新弄出来。
  */
-export function makeSeamlessTile(texture: RgbaImage, size = GROUND_TILE_SIZE): RgbaImage {
-  if (!Number.isInteger(size) || size < 2) throw new RangeError(`样张边长必须是大于 1 的整数，收到 ${size}`);
-  if (texture.width < 1 || texture.height < 1) throw new RangeError("地表样张不能为空");
-  const downsampled = downsampleBox(texture, size, size);
-  return wrapBlend(downsampled);
+export function makeSeamlessTile(texture: RgbaImage): RgbaImage {
+  if (texture.width < 2 || texture.height < 2) throw new RangeError("地表样张不能为空");
+  const downsampled = downsampleBox(texture, GROUND_TILE_SIZE, GROUND_TILE_SIZE);
+  return smoothTile(blendWrapped(downsampled), 1);
 }
 
 /** 把一张样张按 1:1 像素平铺成整张地图大小的图像。 */
@@ -189,6 +192,7 @@ function setPixel(image: RgbaImage, x: number, y: number, color: RgbColor): void
  * 只在草色之间替换，颜色总数不变；替换比例低，4 倍放大下是细颗粒而不是雪花。
  */
 function applyGrassGrain(grass: RgbaImage, palette: RgbColor[]): void {
+  // 每个草色预先挑好「最近的另一个草色」，逐像素时只做一次哈希与查表。
   const nearest = new Map<number, RgbColor>();
   for (const color of palette) {
     let best = color;
@@ -210,8 +214,7 @@ function applyGrassGrain(grass: RgbaImage, palette: RgbColor[]): void {
     for (let x = 0; x < grass.width; x++) {
       if (hash2(x, y, 5) >= GRASS_GRAIN_RATIO) continue;
       const dst = (y * grass.width + x) * 4;
-      const target = nearest.get(rgbKey(grass.data[dst], grass.data[dst + 1], grass.data[dst + 2]));
-      if (!target) continue;
+      const target = nearest.get(rgbKey(grass.data[dst], grass.data[dst + 1], grass.data[dst + 2]))!;
       grass.data[dst] = target.r;
       grass.data[dst + 1] = target.g;
       grass.data[dst + 2] = target.b;
@@ -219,7 +222,7 @@ function applyGrassGrain(grass: RgbaImage, palette: RgbColor[]): void {
   }
 }
 
-/** 枚举一个矩形外的包围盒内所有像素，供土路这类有限区域的逐像素判定。 */
+/** 把包围盒裁到图像范围内，逐像素回调；土路、石板、溪流都只遍历自己覆盖的那一块。 */
 function forEachInBounds(
   image: RgbaImage,
   minX: number,
@@ -255,19 +258,29 @@ function drawDirtStroke(image: RgbaImage, stroke: GroundStroke): void {
   });
 }
 
-/** 画一块石板路面：错缝铺 18×10 的石板，沟缝与路缘用暗色，单块石板在中间两档里轻微跳色。 */
-function drawStoneRect(image: RgbaImage, rect: GroundRect, slabWidth: number, slabHeight: number): void {
-  forEachInBounds(image, rect.x, rect.y, rect.x + rect.width - 1, rect.y + rect.height - 1, (x, y) => {
-    if (!rectContains(rect, x, y)) return;
-    const localX = x - rect.x;
-    const localY = y - rect.y;
-    const row = Math.floor(localY / slabHeight);
-    const offset = (row % 2) * Math.floor(slabWidth / 2);
-    const shiftedX = localX + offset;
-    const column = Math.floor(shiftedX / slabWidth);
-    const onGrout = localY % slabHeight === 0 || shiftedX % slabWidth === 0;
+/**
+ * 画一整片石板铺装：错缝铺 18×10 的石板，沟缝与铺装外缘用暗色，单块石板在中间两档里轻微跳色。
+ * 主街与广场按并集处理，共用一套错缝与一条外缘，交界处不会多出一条假路缘。
+ * 石板网格按地图像素绝对坐标排，两块矩形拼接时纹路对得上。
+ */
+function drawStoneArea(image: RgbaImage, rects: GroundRect[]): void {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const rect of rects) {
+    minX = Math.min(minX, rect.x);
+    minY = Math.min(minY, rect.y);
+    maxX = Math.max(maxX, rect.x + rect.width - 1);
+    maxY = Math.max(maxY, rect.y + rect.height - 1);
+  }
+  const isStone = (x: number, y: number): boolean => rects.some((rect) => rectContains(rect, x, y));
+  forEachInBounds(image, minX, minY, maxX, maxY, (x, y) => {
+    if (!isStone(x, y)) return;
+    const row = Math.floor(y / STONE_SLAB_HEIGHT);
+    const offset = (row % 2) * Math.floor(STONE_SLAB_WIDTH / 2);
+    const shiftedX = x + offset;
+    const column = Math.floor(shiftedX / STONE_SLAB_WIDTH);
+    const onGrout = y % STONE_SLAB_HEIGHT === 0 || shiftedX % STONE_SLAB_WIDTH === 0;
     const onCurb =
-      localX < 1 || localY < 1 || localX >= rect.width - 1 || localY >= rect.height - 1;
+      !isStone(x - 1, y) || !isStone(x + 1, y) || !isStone(x, y - 1) || !isStone(x, y + 1);
     let tone: number;
     if (onCurb) tone = 1;
     else if (onGrout) tone = 0;
@@ -302,6 +315,7 @@ function drawStream(image: RgbaImage): void {
       else if (distance > half * 0.72) tone = 2;
       else if (distance > half * 0.4) tone = 1;
       else tone = 0;
+      // 每 12 行来两条断开的横线，横向错开 7 像素，避免波光排成整齐的方格。
       if (tone <= 1 && y % 12 < 2 && (x + Math.floor(y / 12) * 7) % 22 < 8) tone = 3;
       setPixel(image, x, y, WATER_COLORS[tone]);
       return;
@@ -313,11 +327,12 @@ function drawStream(image: RgbaImage): void {
 }
 
 /**
- * 烘焙整张 1024×576 的地面底图：草地样张先平滑再量化 → 平铺整张地图并撒颗粒 → 土路 → 石板街与广场 → 溪流与岸线。
+ * 烘焙整张 1024×576 的地面底图：草地样张量化 → 平铺整张地图并撒颗粒 → 土路 → 石板街与广场 → 溪流与岸线。
+ * 无缝样张在 `makeSeamlessTile` 里已经抹过一遍高频颗粒，这里只量化，不再二次模糊。
  * 同一张样张两次调用逐像素一致；输出不带 alpha 空洞，颜色数不超过 32。
  */
 export function bakeGround(tile: RgbaImage): RgbaImage {
-  const grassTile = quantizeColors(smoothTile(tile, 1), GRASS_COLOR_COUNT);
+  const grassTile = quantizeColors(tile, GRASS_COLOR_COUNT);
   const grassPalette: RgbColor[] = [];
   const seen = new Set<number>();
   for (let i = 0; i < grassTile.data.length; i += 4) {
@@ -330,8 +345,7 @@ export function bakeGround(tile: RgbaImage): RgbaImage {
   const ground = tileImage(grassTile, MAP_WIDTH, MAP_HEIGHT);
   applyGrassGrain(ground, grassPalette);
   for (const path of DIRT_PATHS) drawDirtStroke(ground, path);
-  drawStoneRect(ground, MAIN_STREET, 18, 10);
-  drawStoneRect(ground, PLAZA, 16, 16);
+  drawStoneArea(ground, [MAIN_STREET, PLAZA]);
   drawStream(ground);
   return ground;
 }

@@ -1,18 +1,15 @@
 import type { RgbaImage, Stage } from "ply2d";
-import { packRgba } from "ply2d";
 import { createScene, type Scene } from "ply2d/scene";
 import { cameraBoundsForMap } from "./camera";
 import {
   BACKGROUND_COLOR,
+  GROUND_FALLBACK_COLOR,
   LOGICAL_HEIGHT,
   LOGICAL_WIDTH,
   MAP_HEIGHT,
   MAP_WIDTH,
   TOWN_SQUASH,
 } from "./constants";
-
-/** 地面底图还没加载出来时的兜底草地色，只在加载失败的那一帧之后用。 */
-export const GROUND_FALLBACK_COLOR = packRgba(124, 158, 86);
 
 /**
  * 建一个 320×180 的俯视小镇骨架：squash 0.97、相机初始落在地图中央、

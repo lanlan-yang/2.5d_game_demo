@@ -32,9 +32,6 @@ function parseArgs(argv: string[]): CliOptions {
         options.tileOutput = next;
         i++;
         break;
-      case "--no-tile":
-        options.tileOutput = undefined;
-        break;
       default:
         throw new Error(`未知参数 ${arg}`);
     }
@@ -46,6 +43,9 @@ async function main(): Promise<void> {
   const options = parseArgs(process.argv.slice(2));
   const texture = await decodePng(new Uint8Array(await readFile(resolve(options.texture))));
   const { tile, ground } = bakeGroundFromTexture(texture);
+  if (ground.width !== MAP_WIDTH || ground.height !== MAP_HEIGHT) {
+    throw new Error(`地面底图尺寸应为 ${MAP_WIDTH}x${MAP_HEIGHT}，实际 ${ground.width}x${ground.height}`);
+  }
 
   if (options.tileOutput) {
     const tilePath = resolve(options.tileOutput);
@@ -59,20 +59,15 @@ async function main(): Promise<void> {
   await writeFile(outputPath, await encodePng(ground));
 
   let opaque = 0;
-  let transparent = 0;
   for (let i = 3; i < ground.data.length; i += 4) {
-    if (ground.data[i] === 0) transparent++;
-    else opaque++;
+    if (ground.data[i] !== 0) opaque++;
   }
   console.log(
     `地表样张 ${texture.width}x${texture.height} → 地面底图 ${ground.width}x${ground.height}` +
-      `（不透明像素 ${opaque}/${ground.width * ground.height}，透明像素 ${transparent}，` +
-      `颜色 ${countOpaqueColors(ground)} 种）`,
+      `（不透明像素 ${opaque}/${ground.width * ground.height}，` +
+      `透明像素 ${ground.width * ground.height - opaque}，颜色 ${countOpaqueColors(ground)} 种）`,
   );
   console.log(`已写入 ${outputPath}`);
-  if (ground.width !== MAP_WIDTH || ground.height !== MAP_HEIGHT) {
-    throw new Error(`地面底图尺寸应为 ${MAP_WIDTH}x${MAP_HEIGHT}，实际 ${ground.width}x${ground.height}`);
-  }
 }
 
 main().catch((error: unknown) => {
