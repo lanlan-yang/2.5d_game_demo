@@ -16,6 +16,8 @@ const GATE_DIR = join(REPO_ROOT, "tools", "sprite-stacking");
 const VENV_PYTHON = join(GATE_DIR, ".venv", process.platform === "win32" ? "Scripts/python.exe" : "bin/python");
 /** 现有的石头四视图模型表，2x2 排布、洋红底，是第一件真实闸门素材。 */
 const STONE_VIEWS = join(SCENE_DIR, "assets", "library", "stone-03", "views-raw.png");
+/** 07 票的四件四视图小件，闸门产物都归档在各自的素材库目录里。 */
+const TOWN_FOUR_VIEW_IDS = ["lantern-01", "stone-04", "well-01", "bridge-01"];
 
 interface GateResult {
   code: number | null;
@@ -76,6 +78,42 @@ describe.skipIf(!existsSync(VENV_PYTHON))("check:views 命令行闸门", () => {
       expect(result.code).not.toBe(0);
     } finally {
       await rm(outputDir, { recursive: true, force: true });
+    }
+  });
+
+  it("runs the gate on a new town four-view sheet with the default tolerance", { timeout: 120_000 }, async () => {
+    const outputDir = await mkdtemp(join(tmpdir(), "sprite-gate-town-"));
+    try {
+      const result = await runGate([
+        "--input",
+        join(SCENE_DIR, "assets", "library", "lantern-01", "views-raw.png"),
+        "--name",
+        "lantern-01",
+        "--out",
+        outputDir,
+      ]);
+
+      expect(result.code, result.output).toBe(0);
+      const strip = await decodePng(new Uint8Array(await readFile(join(outputDir, "slices.png"))));
+      expect(strip.width % 36, "默认自动切片数为 36").toBe(0);
+      const check = await decodePng(new Uint8Array(await readFile(join(outputDir, "check.png"))));
+      expect(check.width).toBeGreaterThan(0);
+      expect(check.height).toBeGreaterThan(0);
+    } finally {
+      await rm(outputDir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("archived gate artifacts for the four town props", () => {
+  it("keeps slices.png and check.png in each asset's library folder", async () => {
+    for (const id of TOWN_FOUR_VIEW_IDS) {
+      for (const file of ["slices.png", "check.png"]) {
+        const path = join(SCENE_DIR, "assets", "library", id, file);
+        const image = await decodePng(new Uint8Array(await readFile(path)));
+        expect(image.width, `${id}/${file} 宽度`).toBeGreaterThan(0);
+        expect(image.height, `${id}/${file} 高度`).toBeGreaterThan(0);
+      }
     }
   });
 });

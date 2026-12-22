@@ -30,21 +30,21 @@ const MIGRATED_IDS = [
   "stone-02",
   "stone-03",
 ];
-/** 俯视小镇首批 13 件：06 票逐件生成并像素化入库，四件另带四视图模型表。 */
+/** 俯视小镇首批 13 件：06 票逐件生成并像素化入库，四件另带四视图模型表；07 票过闸门后只有石头改走四视图烘焙。 */
 const TOWN_ASSETS = [
-  { id: "house-01", target: "80x72", sheet: false },
-  { id: "house-02", target: "64x64", sheet: false },
-  { id: "torii-01", target: "48x40", sheet: false },
-  { id: "sakura-01", target: "48x64", sheet: false },
-  { id: "maple-01", target: "48x64", sheet: false },
-  { id: "tree-04", target: "40x56", sheet: false },
-  { id: "bush-02", target: "24x20", sheet: false },
-  { id: "well-01", target: "24x24", sheet: true },
-  { id: "lantern-01", target: "16x24", sheet: true },
-  { id: "bridge-01", target: "48x16", sheet: true },
-  { id: "fence-01", target: "16x16", sheet: false },
-  { id: "stone-04", target: "16x12", sheet: true },
-  { id: "flower-01", target: "16x16", sheet: false },
+  { id: "house-01", target: "80x72", sheet: false, volumeSource: "sprite" },
+  { id: "house-02", target: "64x64", sheet: false, volumeSource: "sprite" },
+  { id: "torii-01", target: "48x40", sheet: false, volumeSource: "sprite" },
+  { id: "sakura-01", target: "48x64", sheet: false, volumeSource: "sprite" },
+  { id: "maple-01", target: "48x64", sheet: false, volumeSource: "sprite" },
+  { id: "tree-04", target: "40x56", sheet: false, volumeSource: "sprite" },
+  { id: "bush-02", target: "24x20", sheet: false, volumeSource: "sprite" },
+  { id: "well-01", target: "24x24", sheet: true, volumeSource: "sprite", gateStatus: "failed" },
+  { id: "lantern-01", target: "16x24", sheet: true, volumeSource: "sprite", gateStatus: "failed" },
+  { id: "bridge-01", target: "48x16", sheet: true, volumeSource: "sprite", gateStatus: "failed" },
+  { id: "fence-01", target: "16x16", sheet: false, volumeSource: "sprite" },
+  { id: "stone-04", target: "16x12", sheet: true, volumeSource: "four-view", gateStatus: "passed" },
+  { id: "flower-01", target: "16x16", sheet: false, volumeSource: "sprite" },
 ] as const;
 
 /** 俯视小镇整图必须抄出的六组色板，06 票逐件对色时按这六组查漂移。 */
@@ -71,6 +71,14 @@ interface AssetEntry {
     size: string;
     source: string;
     gateStatus: string;
+  };
+  voxelBake?: {
+    script: string;
+    volume: string;
+    outputWidth: number;
+    outputHeight: number;
+    anchorX: number;
+    anchorY: number;
   };
 }
 
@@ -157,7 +165,7 @@ describe("asset library manifest", () => {
       const asset = entryOf(manifest, expected.id);
       expect(asset.type, `${expected.id} 类型`).toBe("single");
       expect(asset.status, `${expected.id} 状态`).toBe("canonical");
-      expect(asset.volumeSource, `${expected.id} 体积来源`).toBe("sprite");
+      expect(asset.volumeSource, `${expected.id} 体积来源`).toBe(expected.volumeSource);
       expect(asset.targetSize, `${expected.id} 目标尺寸`).toBe(expected.target);
       expect(asset.prompt, `${expected.id} 缺少 prompt`).toBeTruthy();
       expect(asset.model, `${expected.id} 缺少 model`).toBeTruthy();
@@ -191,11 +199,27 @@ describe("asset library manifest", () => {
 
       if (expected.sheet) {
         expect(asset.files.views, `${expected.id} 四视图模型表`).toBe("views-raw.png");
+        expect(asset.files.slices, `${expected.id} 闸门切片条带`).toBe("slices.png");
+        expect(asset.files.check, `${expected.id} 闸门检查图`).toBe("check.png");
+        expect(asset.files.notes, `${expected.id} 生成记录`).toBe("notes.md");
         expect(asset.viewSheet?.files, `${expected.id} 模型表记录`).toBe("views-raw.png");
         expect(asset.viewSheet?.prompt, `${expected.id} 模型表 prompt`).toBeTruthy();
         expect(asset.viewSheet?.model, `${expected.id} 模型表 model`).toBeTruthy();
         expect(asset.viewSheet?.size, `${expected.id} 模型表尺寸`).toBe("1024x1024");
-        expect(asset.viewSheet?.gateStatus, `${expected.id} 闸门状态`).toBe("pending");
+        expect(asset.viewSheet?.gateStatus, `${expected.id} 闸门状态`).toBe(expected.gateStatus);
+
+        if (expected.gateStatus === "passed") {
+          // 通过闸门的件才拆分视图、雕刻并烘焙 voxel.png；失败件不推进雕刻。
+          for (const view of ["top", "side", "front", "back"]) {
+            expect(asset.files[view], `${expected.id} 缺 ${view} 视图`).toBe(`${view}.png`);
+          }
+          expect(asset.files.voxel, `${expected.id} 体素烘焙精灵`).toBe("voxel.png");
+          expect(asset.voxelBake?.script, `${expected.id} 烘焙脚本`).toBe("scripts/bake-voxel.ts");
+          expect(asset.voxelBake?.volume, `${expected.id} 体素体积`).toBe("8x6x5");
+        } else {
+          expect(asset.files.voxel, `${expected.id} 闸门失败不该有体素精灵`).toBeUndefined();
+          expect(asset.voxelBake, `${expected.id} 闸门失败不该有烘焙记录`).toBeUndefined();
+        }
       } else {
         expect(asset.files.views, `${expected.id} 不该带四视图模型表`).toBeUndefined();
         expect(asset.viewSheet, `${expected.id} 不该带模型表记录`).toBeUndefined();
@@ -253,7 +277,7 @@ describe("asset library manifest", () => {
 
     for (const expected of sheetIds) {
       const asset = entryOf(manifest, expected.id);
-      expect(asset.viewSheet?.gateStatus, `${expected.id} 闸门状态`).toBe("pending");
+      expect(asset.viewSheet?.gateStatus, `${expected.id} 闸门状态`).toBe(expected.gateStatus);
       const image = await decodePng(
         new Uint8Array(await readFile(join(LIBRARY_DIR, expected.id, "views-raw.png"))),
       );
@@ -266,6 +290,33 @@ describe("asset library manifest", () => {
       }
       expect(magenta / (image.width * image.height), `${expected.id} 模型表要保留洋红底`).toBeGreaterThan(0.4);
     }
+  });
+
+  it("ships the baked stone voxel sprite at its documented size and anchor", async () => {
+    const manifest = await readManifest();
+    const stone = entryOf(manifest, "stone-04");
+    const baked = stone.voxelBake;
+    expect(baked).toBeTruthy();
+    if (!baked) return;
+
+    const image = await decodePng(new Uint8Array(await readFile(join(LIBRARY_DIR, "stone-04", "voxel.png"))));
+    expect([image.width, image.height], "烘焙产物尺寸与 manifest 记录一致").toEqual([
+      baked.outputWidth,
+      baked.outputHeight,
+    ]);
+    expect(baked.anchorX, "锚点横向在底边正中").toBe(image.width >> 1);
+    expect(baked.anchorY, "锚点纵向在底边最底行").toBe(image.height - 1);
+
+    let opaque = 0;
+    let partial = 0;
+    for (let i = 0; i < image.data.length; i += 4) {
+      const alpha = image.data[i + 3];
+      if (alpha === 0) continue;
+      opaque++;
+      if (alpha < 255) partial++;
+    }
+    expect(opaque, "烘焙精灵不该是空图").toBeGreaterThan(0);
+    expect(partial, "烘焙精灵不该有半透明像素").toBe(0);
   });
 
   it("records prompt, model and size for every asset that already has files", async () => {

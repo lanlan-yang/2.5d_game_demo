@@ -11,3 +11,19 @@ body {
 }
 
 /* 画布的显示尺寸由 main.ts 按 DISPLAY_SCALE 写入；.ply2d-canvas 已声明 image-rendering: pixelated，保证放大后像素边缘锐利 */
+
+/* 体素小件对比页：画布在上、说明文字在下，深色底与主场景一致 */
+.props-preview {
+  grid-auto-rows: max-content;
+  gap: 12px;
+  padding: 16px;
+}
+
+.props-legend {
+  max-width: 1280px;
+  margin: 0;
+  color: #c8d0dc;
+  font-size: 13px;
+  line-height: 1.7;
+  text-align: center;
+}

@@ -827,7 +827,10 @@
       "files": {
         "source": "raw.png",
         "sprite": "sprite.png",
-        "views": "views-raw.png"
+        "views": "views-raw.png",
+        "slices": "slices.png",
+        "check": "check.png",
+        "notes": "notes.md"
       },
       "prompt": "参考图1主街上的石砌水井。单独画这一口完整的水井：正俯视、略带一点侧面，圆形青灰色石砌井圈、深色井口，井圈上方两根深棕色木柱撑起横梁，横梁下用麻绳吊着一只深棕色木桶（木桶必须是深棕色木板，绝对不要粉色、洋红或亮红色方块，不要任何粉色悬挂物），石料与木料颜色与参考图1一致，16-bit 像素风，像素颗粒清晰统一。只画这一口水井，完整居中放在纯洋红色（#FF00FF）纯色背景上，背景完全均匀，无渐变、无纹理、无地面、无投影、无其他物体；轮廓清晰锐利，不要文字、不要 UI、不要边框。",
       "model": "doubao-seedream-5-0-flash",
@@ -853,7 +856,7 @@
         "model": "doubao-seedream-5-0-flash",
         "size": "1024x1024",
         "source": "image-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), --model flash, reference key-art-03, 2x2 orthographic model sheet on solid #FF00FF magenta background, 1 request, prompt optimize off, watermark off; kept at original size for the sprite-stacking gate",
-        "gateStatus": "pending"
+        "gateStatus": "failed"
       }
     },
     {
@@ -865,7 +868,10 @@
       "files": {
         "source": "raw.png",
         "sprite": "sprite.png",
-        "views": "views-raw.png"
+        "views": "views-raw.png",
+        "slices": "slices.png",
+        "check": "check.png",
+        "notes": "notes.md"
       },
       "prompt": "参考图1路边的日式石灯笼。单独画这一座完整的石灯笼：正俯视、略带一点立面，从下到上依次是方形石座、细石柱、四面灯室（窗口透出暖黄光）、四角攒尖石顶，青灰色石料有明暗层次，颜色与参考图1一致，16-bit 像素风，像素颗粒清晰统一。只画这一座石灯笼，完整居中放在纯洋红色（#FF00FF）纯色背景上，背景完全均匀，无渐变、无纹理、无地面、无投影、无其他物体；轮廓清晰锐利，不要文字、不要 UI、不要边框。",
       "model": "doubao-seedream-5-0-flash",
@@ -891,7 +897,7 @@
         "model": "doubao-seedream-5-0-flash",
         "size": "1024x1024",
         "source": "image-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), --model flash, reference key-art-03, 2x2 orthographic model sheet on solid #FF00FF magenta background, 1 request, prompt optimize off, watermark off; kept at original size for the sprite-stacking gate",
-        "gateStatus": "pending"
+        "gateStatus": "failed"
       }
     },
     {
@@ -903,7 +909,10 @@
       "files": {
         "source": "raw.png",
         "sprite": "sprite.png",
-        "views": "views-raw.png"
+        "views": "views-raw.png",
+        "slices": "slices.png",
+        "check": "check.png",
+        "notes": "notes.md"
       },
       "prompt": "参考图1横跨溪流的水平木桥。单独画这一座完整的木桥：正俯视，桥面呈横向长条从左到右完整展开，深棕色木板一条条横向铺满桥面，桥面两侧各有一道低矮木栏杆，桥头两端有深色木梁；不要画溪水、不要画岸、不要画桥墩，木料颜色与参考图1一致，16-bit 像素风，像素颗粒清晰统一。只画这一座木桥，完整居中放在纯洋红色（#FF00FF）纯色背景上，背景完全均匀，无渐变、无纹理、无地面、无投影、无其他物体；轮廓清晰锐利，不要文字、不要 UI、不要边框。",
       "model": "doubao-seedream-5-0-flash",
@@ -931,7 +940,7 @@
         "model": "doubao-seedream-5-0-flash",
         "size": "1024x1024",
         "source": "image-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), --model flash, reference key-art-03, 2x2 orthographic model sheet on solid #FF00FF magenta background, 1 request, prompt optimize off, watermark off; kept at original size for the sprite-stacking gate",
-        "gateStatus": "pending"
+        "gateStatus": "failed"
       }
     },
     {
@@ -968,12 +977,20 @@
       "id": "stone-04",
       "type": "single",
       "status": "canonical",
-      "volumeSource": "sprite",
+      "volumeSource": "four-view",
       "targetSize": "16x12",
       "files": {
         "source": "raw.png",
         "sprite": "sprite.png",
-        "views": "views-raw.png"
+        "views": "views-raw.png",
+        "top": "top.png",
+        "side": "side.png",
+        "front": "front.png",
+        "back": "back.png",
+        "slices": "slices.png",
+        "check": "check.png",
+        "voxel": "voxel.png",
+        "notes": "notes.md"
       },
       "prompt": "参考图1溪边与草地上的石头。单独画一块完整的石头：圆润偏扁的青灰色石头，顶部有浅灰蓝高光、底部深灰阴影，顶上带少量绿色青苔，颜色与参考图1一致，16-bit 像素风，像素颗粒清晰统一。只画这一块石头，完整居中放在纯洋红色（#FF00FF）纯色背景上，背景完全均匀，无渐变、无纹理、无地面、无投影、无其他物体；轮廓清晰锐利，不要文字、不要 UI、不要边框。",
       "model": "doubao-seedream-5-0-flash",
@@ -993,13 +1010,21 @@
         "outputWidth": 16,
         "outputHeight": 12
       },
+      "voxelBake": {
+        "script": "scripts/bake-voxel.ts",
+        "volume": "8x6x5",
+        "outputWidth": 15,
+        "outputHeight": 11,
+        "anchorX": 7,
+        "anchorY": 10
+      },
       "viewSheet": {
         "files": "views-raw.png",
         "prompt": "16-bit 像素风单个石头的正交四视图模型表（orthographic model sheet），2x2 网格排布：左上为 TOP 俯视图（从正上方看，石头前端朝下），右上为 SIDE 侧视图（前端朝左），左下为 FRONT 正视图，右下为 BACK 后视图。同一块石头：圆润偏扁的青灰色石头，表面有浅灰蓝高光、深灰阴影和几块绿色青苔，3 到 4 档色阶，1 像素深色描边。四个视图严格正交投影，没有透视、没有倾斜、没有 3/4 角度，四个视图比例和尺寸完全一致，各自居中放在自己的网格单元里，视图之间留出明显空隙。颜色与参考图1的溪边石头一致。背景是完全均匀的纯洋红色（#FF00FF），无渐变、无纹理、无地面、无投影、无其他物体、无文字、无标签、无 UI、无网格线，抗锯齿关闭。",
         "model": "doubao-seedream-5-0-flash",
         "size": "1024x1024",
         "source": "image-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), --model flash, reference key-art-03, 2x2 orthographic model sheet on solid #FF00FF magenta background, 1 request, prompt optimize off, watermark off; kept at original size for the sprite-stacking gate",
-        "gateStatus": "pending"
+        "gateStatus": "passed"
       }
     },
     {

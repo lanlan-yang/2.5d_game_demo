@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
+    <title>俯视小镇体素小件对比</title>
+  </head>
+  <body class="props-preview">
+    <canvas
+      id="scene"
+      class="ply2d-canvas scene-canvas"
+      width="320"
+      height="180"
+      aria-label="俯视小镇体素小件与单层精灵对比画布"
+    ></canvas>
+    <p class="props-legend">
+      上排：四件的单层手绘立面 sprite.png；下排：场景实际使用的版本——石头（stone-04）走四视图雕刻后按 squash 0.97 烘焙的体素精灵，
+      石灯笼、水井、木桥闸门未通过，保留单层 sprite.png。两排同一件摆在同一列，方便直接比较立体感与星露谷观感。
+    </p>
+    <script type="module" src="/src/town/props-preview.ts"></script>
+  </body>
+</html>

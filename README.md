@@ -25,6 +25,8 @@ npm run dev
 
 俯视小镇是第二个独立入口，打开 <http://localhost:5173/town.html>：逻辑画布 320×180 当**相机**取景框，下面是一张 64×36 格（瓦片 16 像素，1024×576）的**地图**，用 WASD 或方向键平移，相机边界卡在地图内。地面是四帧烘焙好的**地面底图**：草地、石板主街、土路、溪流与岸线全部由 `src/town/ground-paint.ts` 按 `src/town/ground-layout.ts` 的坐标程序化画出，只有水面波纹逐帧移动。旧溪边小景入口保持原样。
 
+体素小件对比页是第三个入口，打开 <http://localhost:5173/props.html>：上排摆石灯笼、石头、水井、木桥四件的单层 `sprite.png`，下排摆场景实际使用的版本——石头用四视图雕刻后烘焙的体素精灵，其余三件闸门未通过、退回单层；两排同一件按列对齐，直接比较立体感与星露谷观感。
+
 ## 常用命令
 
 以下命令都在 `scene-demo/` 目录下执行：
@@ -39,6 +41,7 @@ npm run dev
 | `npm run process:asset -- <参数>` | 把一张原始单件素材像素化成场景用的精灵 |
 | `npm run process:stone-views -- <参数>` | 把石头四视图模型表拆成四张视图并像素化 |
 | `npm run check:views -- <参数>` | 四视图堆叠闸门：对四视图模型表生成切片条带和检查图 |
+| `npm run bake:voxel -- --name <素材名>` | 把通过闸门的四视图小件雕刻成体素并按共用配置烘焙成 `voxel.png` |
 | `npm run bake:ground` | 按参数重新烘焙 1024×576 的地面底图（4 帧水面动画） |
 
 ## 素材库
@@ -54,7 +57,8 @@ npm run dev
 | `sprite.png` | 像素化后的单件精灵 |
 | `ground-0.png` … `ground-3.png` | 烘焙好的整张地面底图与水面动画帧，只有地面素材才有 |
 | `top.png`、`side.png`、`front.png`、`back.png` | 从四视图模型表拆出的四张视图，只有四视图道具才有 |
-| `slices.png`、`check.png` | 堆叠闸门的切片条带与检查图，只有过了闸门的道具才有 |
+| `slices.png`、`check.png` | 堆叠闸门的切片条带与检查图，四件四视图道具都归档，通过与否都留作证据 |
+| `voxel.png` | 通过闸门的四视图道具雕刻后按共用配置烘焙出的体素精灵 |
 | `notes.md` | 本地生成记录：闸门判定、重建命令、例外说明，可选 |
 
 manifest 里每条素材的 `files` 列出自己目录内每个产物的文件名，`volumeSource` 记体积来源（`four-view` / `voxel` / `sprite`，整图与地面底图不填）。整图条目用 `scene` 区分属于哪个场景（`pixel-scene` / `topdown-town`），每个场景只有一张 `status: canonical` 的定稿整图，顶层 `keyArt` 按场景指到它；定稿整图另外带 `palette`，草地、水面、屋顶、木料、樱花、枫叶六组色值都在里面，06 票逐件对色照抄它，取值方法与区域说明记在同目录 `notes.md`。第一版的素材已经整库迁进来，`migratedFrom` 保留迁移前的平铺路径，随时能对上老位置；俯视小镇首批 13 件已经生成并入库：每件 `raw.png` + `sprite.png`，石灯笼、石头、水井、木桥四件另有 `views-raw.png` 四视图模型表，`viewSheet.gateStatus` 暂记 `pending`，等 07 票过堆叠闸门。
@@ -96,14 +100,13 @@ npm run bake:ground
 | `stone-04` 石头 | 16×12 | 16×12 | flash |
 | `flower-01` 花草 | 16×16 | 16×13 | flash |
 
-石灯笼、石头、水井、木桥四件同时生成了 2×2 四视图模型表（`views-raw.png`，1024×1024、洋红底、四格同比例），manifest 里记成 `files.views`，`viewSheet.gateStatus` 暂记 `pending`。不拆分、不雕刻，等 07 票过 `npm run check:views` 后才逐件把 `volumeSource` 改成 `four-view`；拆分出的 top/side/front/back 也留到 07 票再入库。
+石灯笼、石头、水井、木桥四件同时生成了 2×2 四视图模型表（`views-raw.png`，1024×1024、洋红底、四格同比例），manifest 里记成 `files.views`。07 票跑完 `npm run check:views` 后，四件的 `viewSheet.gateStatus` 已定：只有石头 `stone-04` 标 `passed`、`volumeSource` 改为 `four-view` 并拆出四张视图与 `voxel.png`；石灯笼、水井、木桥三件标 `failed`、保持 `sprite`，检查产物与判定理由记在各自 `notes.md`。
 
 - 洋红底按 `#FF00FF` 抠除；一般件容差 48，樱花树用 158——它的暖粉阴影最多到 ~159，洋红底从 ~160 起，158 正好把底抠净又保住整片树冠；容差 48 会把亮粉当洋红抠空。
 - 花草这类细叶素材仍用 48：调高会把叶片之间的洋红晕一起抠掉，最近邻缩到 16 px 后只剩几粒花心。
 - 栅栏 `fence-01` 用 16 色压掉小尺寸噪点，并把最右列复制成最左列，保证横向平铺接缝逐像素一致；`processing.tileableEdges` 记了这一步。
 - 木桥 `bridge-01` 的源图精灵是 40×16，按 08 票的 48×16 桥位横向拉伸到 48×16 后入库，`processing.forcedSize` 记了强制尺寸；桥面能盖住 2.5 格宽的溪流。
 - 色板对照结果记在 06 票 Comments：屋顶、木料主色最近距离 10–35，樱花主粉 19–25，枫叶主橙红 26–40，色相不漂移；鸟居朱红不在六组色板里，按参考图单独取色。
-- 07 票注意：水井四视图的 TOP 格只有石井圈、没有木架，木桥 TOP 格偏 3/4 视角；这两件很可能在闸门被判失败并回退到 `sprite` 路线。
 
 ### 重新处理一张素材
 
@@ -142,6 +145,31 @@ npm run check:views -- --input assets/library/stone-03/views-raw.png --name ston
 - 产物：`slices.png` 切片条带、`check.png` 检查图（四视图 + 8 角度转台 + 1:1 瓦片 + 爆炸图）入版本库；`viewer.html` 交互式转台只本地看（石头这一件约 150 KB），已在 `scene-demo/.gitignore` 里排除
 - 退出码非零表示闸门失败（文件缺失、视图数量不对、图片为空等），失败不推进该素材的像素化、雕刻和入场景，也不自动重试生成；已经入了场才被判定不通过的道具按工单记录处理（目前只有一块石头，见下一节）
 
+### 体素小件过闸门与烘焙（07 票）
+
+四件四视图小件逐件跑过闸门，判定与检查产物都在各自的 `notes.md` 与 `check.png` 里：
+
+| 素材 | 闸门 | 理由 | 后续路线 |
+| --- | --- | --- | --- |
+| `stone-04` 石头 | 通过 | 四视图正交、比例在 14% 容差内（深度差 13%、宽高差 ≤3%）、无空洞 | 雕刻成 8×6×5 体素并烘焙成 `voxel.png` |
+| `lantern-01` 石灯笼 | 失败 | TOP 深度比 SIDE 大 30%、宽度比 FRONT/BACK 大 15–16% | 退回单层 `sprite.png` |
+| `well-01` 水井 | 失败 | TOP 只有石井圈、没有木架，与侧/前/后视图语义不一致；封闭空隙留下成片洋红 | 退回单层 `sprite.png` |
+| `bridge-01` 木桥 | 失败 | TOP 深度与 SIDE 差 44%、SIDE 与 FRONT 高度差 45%；栏杆封闭空隙留洋红 | 退回单层 `sprite.png` |
+
+通过闸门的件按目标体素规格拆视图、雕刻并烘焙：
+
+```bash
+cd scene-demo
+npm run process:stone-views -- --input assets/library/stone-04/views-raw.png --name stone-04 --size 8x6x5 --key ff00ff --tolerance 48 --max-colors 32
+npm run bake:voxel -- --name stone-04
+# 输出：体素 8x6x5 → 精灵 15x11，锚点 (7, 10)
+```
+
+- 四件共用的烘焙配置在 `src/town/voxel-bake.ts` 的 `VOXEL_BAKE_CONFIG`：俯角 `squash` 取场景的 `TOWN_SQUASH`（0.97）、`lift` 1、光照方向 `[-0.52, -0.40, 0.75]`、1px 深色描边、投影阴影 `shiftX 0.4 / shiftY 0.22` 加 Bayer 抖动、四周 `padding` 1。四件目标体素规格（石灯笼 6×6×14、石头 8×6×5、水井 10×10×8、木桥 16×6×4）与雕刻参数也在这份表里；当前只有 `stone-04` 通过闸门真正烘焙。
+- 锚点统一取**底边中心** = 脚下站位点：`anchorX = width >> 1`、`anchorY = height - 1`，体素前下边缘中心投影到锚点；宽度给右侧投影阴影留余量并左右对称补齐，高度给上方描边留 1px，阴影向下溢出画布的部分直接裁掉，锚点保持在最底行。`manifest.json` 的 `voxelBake` 记录了体积、产物尺寸与锚点。
+- 运行时由 `src/town/props.ts` 的 `resolveTownPropSprite` 决定用哪版：`volumeSource` 是 `four-view` 且 `voxel.png` 存在才用体素版，否则退回单层 `sprite.png`，缺四视图或烘焙失败都不会在场景里留空白。`props.html` 就是这套解析的浏览器对比页。
+- 浏览器对比结论（`props.html`，4 倍放大）：石头的单层 `sprite.png` 更接近星露谷观感——尺寸 16×12、灰蓝高光与青苔对比清楚，和周围手绘立面同一套画风；体素烘焙版有真实体积和烘焙阴影，但 8×6×5 体素在 1 像素/体素下只有约 8 像素宽、整体偏暗，画面里读起来像一块小暗石，和单层版的占位差一倍左右。石灯笼、水井、木桥三件闸门未通过，场景里仍是单层版。
+
 ### 石头四视图（精灵堆叠实验）
 
 第二块前景石头来自一张 2x2 的四视图模型表 `assets/library/stone-03/views-raw.png`，四个格子依次是顶、侧、前、后视图。处理命令：
@@ -176,7 +204,8 @@ node scripts/generate.js --model doubao-seedream-5-0-flash --prompt "<照抄 man
 scene-demo/
 ├── index.html                  溪边小景入口，含 320×180 的 #scene 画布
 ├── town.html                   俯视小镇入口，同样一块 320×180 画布，脚本走 src/town/
-├── vite.config.ts              两个页面入口的打包配置
+├── props.html                  体素小件对比页：上排单层、下排场景实际版本
+├── vite.config.ts              三个页面入口的打包配置
 ├── src/
 │   ├── scene.ts                场景合成：精灵摆位、遮挡、溪水切帧、石头堆叠实验烘焙
 │   ├── main.ts                 浏览器入口：加载精灵、按 4 倍显示、定时切帧
@@ -188,6 +217,9 @@ scene-demo/
 │   │   ├── ground-paint.ts     程序化作画：草地笔触、溪流波光、岸线碎石
 │   │   ├── noise.ts            确定性哈希与平滑噪声，程序化作画的随机来源
 │   │   ├── ground-bake.ts      地面烘焙：铺草地、画土路与鹅卵石街面、叠四帧水面
+│   │   ├── voxel-bake.ts       四件共用的体素烘焙配置、规格表与烘焙函数
+│   │   ├── props.ts            小道具精灵解析：体素烘焙版优先，缺四视图退回单层
+│   │   ├── props-preview.ts    体素小件对比页入口：单层与场景实际版本两排摆放
 │   │   ├── scene.ts            俯视小镇骨架：createScene、地面裁切、每帧合成
 │   │   └── main.ts             俯视小镇浏览器入口：加载四帧地面、显示放大、水面切帧
 │   ├── pixelate.ts             像素化纯函数：抠图、最近邻与区域平均缩放、调色板量化
@@ -196,6 +228,7 @@ scene-demo/
 │   ├── process-asset.ts        像素化命令行工具
 │   ├── process-stone-views.ts  四视图模型表拆分与像素化工具
 │   ├── check-views.ts          四视图堆叠闸门包装命令
+│   ├── bake-voxel.ts           四视图小件雕刻成体素并烘焙 voxel.png 的工具
 │   └── bake-ground.ts          地面底图烘焙命令行工具
 ├── assets/
 │   ├── library/                素材库：一件一个目录，目录名就是素材 id
@@ -203,9 +236,10 @@ scene-demo/
 │   │   ├── key-art-03/         俯视小镇定稿整图 raw.png + notes.md（色板与地面调色记录）
 │   │   ├── ground-01/          ground-0.png … ground-3.png（4 帧水面动画）
 │   │   ├── stone-03/           views-raw.png + 四张视图 + 闸门产物 + notes.md
+│   │   ├── stone-04/           石头：views-raw.png + 四张视图 + 闸门产物 + voxel.png + notes.md
 │   │   └── house-01/           俯视小镇首批 13 件：raw.png + sprite.png，四件另有 views-raw.png
-│   └── manifest.json           素材索引：prompt、模型、尺寸、文件清单、体积来源、处理参数
-└── tests/                      像素化、场景合成、素材库、页面快照、闸门命令行测试
+│   └── manifest.json           素材索引：prompt、模型、尺寸、文件清单、体积来源、处理参数、烘焙记录
+└── tests/                      像素化、场景合成、素材库、页面快照、闸门命令行、体素烘焙测试
 ```
 
 更多背景：术语统一见根目录 [GLOSSARY.md](./GLOSSARY.md)，渲染路线取舍见 [docs/adr/0001-single-layer-sprites-with-one-stacking-experiment.md](./docs/adr/0001-single-layer-sprites-with-one-stacking-experiment.md)，四视图堆叠闸门的定位与产物约定见 [docs/adr/0002-four-view-sprite-stacking-gate.md](./docs/adr/0002-four-view-sprite-stacking-gate.md)，鹅卵石街面的画法与工程取舍（含踩过的坑）见 [docs/research/cobblestone-street.md](./docs/research/cobblestone-street.md)。
