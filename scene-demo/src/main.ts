@@ -20,8 +20,10 @@ import {
   LOGICAL_HEIGHT,
   LOGICAL_WIDTH,
   WATER_FRAME_INTERVAL_MS,
+  applyPointerParallax,
   createPixelScene,
   setWaterFrame,
+  stepPlantSway,
 } from "./scene";
 
 /** 从 URL 加载像素精灵 PNG，解码成 RGBA 像素数据，保留原始调色板与透明通道。 */
@@ -100,20 +102,47 @@ async function mountScene(): Promise<void> {
   const pixels = scene.stage.buf32;
   const frameBuffer = new Uint8ClampedArray(pixels.buffer, pixels.byteOffset, pixels.byteLength);
 
-  const drawFrame = (frameIndex: number): void => {
-    setWaterFrame(scene, frameIndex);
+  let currentFrame = 0;
+  let pointerX = 0;
+  let pointerY = 0;
+
+  const drawFrame = (): void => {
     scene.render();
     image.data.set(frameBuffer);
     ctx.putImageData(image, 0, 0);
   };
 
-  let currentFrame = 0;
-  drawFrame(currentFrame);
+  // 鼠标相对画布中心的归一化位置（-1..1）驱动多层视差；移到画布外时夹在边缘。
+  window.addEventListener("pointermove", (event) => {
+    const rect = canvas.getBoundingClientRect();
+    pointerX = Math.max(-1, Math.min(1, (event.clientX - (rect.left + rect.width / 2)) / (rect.width / 2)));
+    pointerY = Math.max(-1, Math.min(1, (event.clientY - (rect.top + rect.height / 2)) / (rect.height / 2)));
+    applyPointerParallax(scene, pointerX, pointerY);
+  });
+
+  setWaterFrame(scene, currentFrame);
+  drawFrame();
   canvas.dataset.sceneReady = "true";
-  window.setInterval(() => {
-    currentFrame = (currentFrame + 1) % waterFrames.length;
-    drawFrame(currentFrame);
-  }, WATER_FRAME_INTERVAL_MS);
+
+  // 一个轻量动画循环同时驱动轻动效：溪水按固定间隔切帧，植物按时间微摆，鼠标视差只改实体偏移。
+  let lastTimeMs = 0;
+  let elapsedSeconds = 0;
+  let nextWaterSwitchMs = performance.now() + WATER_FRAME_INTERVAL_MS;
+  const animate = (nowMs: number): void => {
+    const dt = lastTimeMs === 0 ? 0 : Math.min((nowMs - lastTimeMs) / 1000, 0.1);
+    lastTimeMs = nowMs;
+    elapsedSeconds += dt;
+    if (nowMs >= nextWaterSwitchMs) {
+      currentFrame = (currentFrame + 1) % waterFrames.length;
+      setWaterFrame(scene, currentFrame);
+      nextWaterSwitchMs = nowMs + WATER_FRAME_INTERVAL_MS;
+    }
+    stepPlantSway(scene, elapsedSeconds, dt);
+    applyPointerParallax(scene, pointerX, pointerY);
+    drawFrame();
+    window.requestAnimationFrame(animate);
+  };
+  window.requestAnimationFrame(animate);
 }
 
 mountScene().catch((error: unknown) => {

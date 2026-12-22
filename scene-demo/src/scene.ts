@@ -1,6 +1,7 @@
-import { packRgba, type RgbaImage, type TurntableCache } from "ply2d";
+import { packRgba, type FlexibleProp, type RgbaImage, type TurntableCache } from "ply2d";
 import { createTurntableCache } from "ply2d/cache";
-import { createScene, type Scene } from "ply2d/scene";
+import { stepFlexibleProps } from "ply2d/rig";
+import { createScene, type Scene, type SceneEntity } from "ply2d/scene";
 
 /** 逻辑画布的内部像素宽度。 */
 export const LOGICAL_WIDTH = 320;
@@ -25,6 +26,66 @@ export const WATER_FRAME_INTERVAL_MS = 333;
 
 /** 溪水帧实体 id 前缀。 */
 const WATER_ID_PREFIX = "water-";
+
+/** 鼠标移到画面边缘时，各层在逻辑画布上允许的横向最大视差像素；越靠前的层移动越多，远景不动。 */
+export const PARALLAX_DEPTH_PX = {
+  backdrop: 0,
+  water: 1,
+  plant: 2,
+  stone: 3,
+} as const;
+
+/** 参与轻动效的层名。 */
+export type MotionLayer = keyof typeof PARALLAX_DEPTH_PX;
+
+/** 植物微摆的微风角速度（弧度/秒），慢到看不出规律。 */
+const SWAY_WIND_SPEED = 0.9;
+
+/**
+ * 每株植物的横向摆动参数。真正算位移的是 ply2d/rig 的 `stepFlexibleProps`（ply2d 的柔性道具摆动求解器）：
+ * `swayX` 是微风的横向推力上限，`freq` / `zeta` 控制回摆快慢与阻尼，`phase` 让每株错开节奏。
+ */
+interface PlantSwayConfig {
+  /** 最大横向摆幅（逻辑像素附近） */
+  swayX: number;
+  phase: number;
+  freq: number;
+  zeta: number;
+}
+
+/** 花草丛微摆：幅度略大、节奏轻快。 */
+const CLUMP_SWAY: Omit<PlantSwayConfig, "phase"> = { swayX: 1.8, freq: 1.9, zeta: 0.45 };
+
+/** 灌木微摆：比花草稳一些。 */
+const BUSH_SWAY: Omit<PlantSwayConfig, "phase"> = { swayX: 1.5, freq: 1.8, zeta: 0.5 };
+
+/** 大树微摆：幅度更小、回摆更慢，像树冠被风轻轻带了一下。 */
+const TREE_SWAY: Omit<PlantSwayConfig, "phase"> = { swayX: 1.1, freq: 1.3, zeta: 0.55 };
+
+/** 一株植物微摆的运行时状态：配置 + ply2d 柔性道具对象（`bx` 是求解器算出的横向偏移）。 */
+interface PlantSway {
+  config: PlantSwayConfig;
+  prop: FlexibleProp;
+}
+
+/** 一个实体参与轻动效所需的基准位置、所在层与可选的植物摆动状态。 */
+interface MotionEntry {
+  entity: SceneEntity;
+  baseX: number;
+  baseY: number;
+  layer: MotionLayer;
+  sway?: PlantSway;
+}
+
+/** 单个场景的轻动效状态：实体基准摆位 + 当前归一化鼠标位置。 */
+interface MotionState {
+  entries: MotionEntry[];
+  pointerX: number;
+  pointerY: number;
+}
+
+/** 场景实例到轻动效状态的映射，挂在 WeakMap 上，不改动 ply2d 的 Scene 类型。 */
+const motionStates = new WeakMap<Scene, MotionState>();
 
 /** 场景中使用的全部精灵素材；trees/clumps/stones 依次对应 tree-01..03、clump-01..03、stone-01..02。 */
 export interface SceneSprites {
@@ -109,10 +170,10 @@ function screenToWorld(screenX: number, screenY: number): { x: number; y: number
   };
 }
 
-/** 添加一层左上角对齐屏幕坐标的背景精灵。 */
-function addBackdrop(scene: Scene, id: string, sprite: RgbaImage, screenX: number, screenY: number): void {
+/** 添加一层左上角对齐屏幕坐标的背景精灵，返回实体供轻动效登记基准位置。 */
+function addBackdrop(scene: Scene, id: string, sprite: RgbaImage, screenX: number, screenY: number): SceneEntity {
   const { x, y } = screenToWorld(screenX, screenY);
-  scene.add({
+  return scene.add({
     id,
     cache: createSpriteCache(sprite, { anchorX: 0, anchorY: 0 }),
     x,
@@ -122,10 +183,10 @@ function addBackdrop(scene: Scene, id: string, sprite: RgbaImage, screenX: numbe
   });
 }
 
-/** 添加一个底边中心对齐屏幕摆位的普通精灵。 */
-function addSprite(scene: Scene, placement: SpritePlacement, sprite: RgbaImage, visible = true): void {
+/** 添加一个底边中心对齐屏幕摆位的普通精灵，返回实体供轻动效登记基准位置。 */
+function addSprite(scene: Scene, placement: SpritePlacement, sprite: RgbaImage, visible = true): SceneEntity {
   const { x, y } = screenToWorld(placement.screenX, placement.screenY);
-  scene.add({
+  return scene.add({
     id: placement.id,
     cache: createSpriteCache(sprite),
     x,
@@ -134,6 +195,39 @@ function addSprite(scene: Scene, placement: SpritePlacement, sprite: RgbaImage, 
     shadow: false,
     visible,
   });
+}
+
+/** 把实体登记到轻动效状态里；植物额外创建一个 ply2d 柔性道具对象，后面交给 stepFlexibleProps 驱动。 */
+function registerMotion(scene: Scene, entity: SceneEntity, layer: MotionLayer, swayConfig?: PlantSwayConfig): void {
+  const state = motionStates.get(scene);
+  if (!state) return;
+  const sway: PlantSway | undefined = swayConfig
+    ? {
+        config: swayConfig,
+        prop: { x: entity.x, y: entity.y, flex: 1, freq: swayConfig.freq, zeta: swayConfig.zeta },
+      }
+    : undefined;
+  state.entries.push({ entity, baseX: entity.x, baseY: entity.y, layer, sway });
+}
+
+/** 把当前鼠标视差与植物摆动合成为整数逻辑像素偏移，写回每个实体的位置。 */
+function applyMotionOffsets(state: MotionState): void {
+  for (const entry of state.entries) {
+    const depth = PARALLAX_DEPTH_PX[entry.layer];
+    const parallaxX = Math.round(-state.pointerX * depth);
+    // 竖向视差更克制：前景最多 1 像素，背景和溪水不动，避免画面上下露边。
+    const parallaxY = Math.round(-state.pointerY * Math.round(depth / 3));
+    const swayX = entry.sway ? Math.round(entry.sway.prop.bx ?? 0) : 0;
+    entry.entity.x = entry.baseX + parallaxX + swayX;
+    // 实体 y 是世界坐标，除以 squash 后正好对应整数屏幕像素位移。
+    entry.entity.y = entry.baseY + parallaxY / SCENE_SQUASH;
+  }
+}
+
+/** 把视差输入夹到 -1..1；非有限值当作回中。 */
+function clampPointer(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  return Math.max(-1, Math.min(1, value));
 }
 
 /**
@@ -146,12 +240,21 @@ export function createPixelScene(sprites: SceneSprites): Scene {
     background: BACKGROUND_COLOR,
     squash: SCENE_SQUASH,
   });
-  addBackdrop(scene, "sky-01", sprites.sky, 0, 0);
+  motionStates.set(scene, { entries: [], pointerX: 0, pointerY: 0 });
+  registerMotion(scene, addBackdrop(scene, "sky-01", sprites.sky, 0, 0), "backdrop");
   // 山丘底边行号含端点，所以上边缘 = 底边 - 高度 + 1；底边以下的部分会被草地遮住。
-  addBackdrop(scene, "hills-01", sprites.hills, 0, HILLS_BOTTOM_Y - sprites.hills.height + 1);
-  addBackdrop(scene, "grass-01", sprites.grass, 0, LOGICAL_HEIGHT - sprites.grass.height);
+  registerMotion(
+    scene,
+    addBackdrop(scene, "hills-01", sprites.hills, 0, HILLS_BOTTOM_Y - sprites.hills.height + 1),
+    "backdrop",
+  );
+  registerMotion(
+    scene,
+    addBackdrop(scene, "grass-01", sprites.grass, 0, LOGICAL_HEIGHT - sprites.grass.height),
+    "backdrop",
+  );
   sprites.waterFrames.forEach((frame, index) => {
-    addSprite(
+    const entity = addSprite(
       scene,
       {
         id: `${WATER_ID_PREFIX}${String(index + 1).padStart(2, "0")}`,
@@ -161,12 +264,53 @@ export function createPixelScene(sprites: SceneSprites): Scene {
       frame,
       index === 0,
     );
+    registerMotion(scene, entity, "water");
   });
-  sprites.clumps.forEach((sprite, index) => addSprite(scene, CLUMP_PLACEMENTS[index], sprite));
-  addSprite(scene, BUSH_PLACEMENT, sprites.bush);
-  sprites.trees.forEach((sprite, index) => addSprite(scene, TREE_PLACEMENTS[index], sprite));
-  sprites.stones.forEach((sprite, index) => addSprite(scene, STONE_PLACEMENTS[index], sprite));
+  sprites.clumps.forEach((sprite, index) => {
+    const entity = addSprite(scene, CLUMP_PLACEMENTS[index], sprite);
+    registerMotion(scene, entity, "plant", { ...CLUMP_SWAY, phase: index * 2.1 });
+  });
+  registerMotion(scene, addSprite(scene, BUSH_PLACEMENT, sprites.bush), "plant", { ...BUSH_SWAY, phase: 0.9 });
+  sprites.trees.forEach((sprite, index) => {
+    const entity = addSprite(scene, TREE_PLACEMENTS[index], sprite);
+    registerMotion(scene, entity, "plant", { ...TREE_SWAY, phase: 1.2 + index * 2.3 });
+  });
+  sprites.stones.forEach((sprite, index) => {
+    const entity = addSprite(scene, STONE_PLACEMENTS[index], sprite);
+    registerMotion(scene, entity, "stone");
+  });
   return scene;
+}
+
+/**
+ * 按当前时间步进植物微摆：用 ply2d/rig 的 `stepFlexibleProps` 把随时间缓慢反向的微风推力
+ * 换算成每株花草、树的横向偏移，再写回实体位置。精灵缓存只在建场景时烘焙一次，这里只改摆位、
+ * 不逐帧重绘素材。`time` 为已播放秒数，`dt` 为距上一帧的秒数。
+ */
+export function stepPlantSway(scene: Scene, time: number, dt: number): void {
+  const state = motionStates.get(scene);
+  if (!state) return;
+  for (const entry of state.entries) {
+    const sway = entry.sway;
+    if (!sway) continue;
+    const { swayX, phase } = sway.config;
+    // 风本身按正弦在正负之间缓慢变化，植物才会左右来回摆而不是一直歪向一边。
+    const windX = swayX * Math.sin(time * SWAY_WIND_SPEED + phase);
+    stepFlexibleProps([sway.prop], { t: time, dt, wind: [windX, 0] });
+  }
+  applyMotionOffsets(state);
+}
+
+/**
+ * 设置鼠标视差：`pointerX` / `pointerY` 是鼠标相对画面中心的归一化位置（-1..1，超界夹回）。
+ * 溪水最多横向移动 1 像素、花草树 2 像素、前景石头 3 像素，天空/山丘/草地保持不动，形成前后层次。
+ */
+export function applyPointerParallax(scene: Scene, pointerX: number, pointerY: number): void {
+  const state = motionStates.get(scene);
+  if (!state) return;
+  state.pointerX = clampPointer(pointerX);
+  state.pointerY = clampPointer(pointerY);
+  applyMotionOffsets(state);
 }
 
 /**
