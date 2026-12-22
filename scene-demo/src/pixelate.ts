@@ -105,18 +105,52 @@ export function opaqueBounds(image: RgbaImage): SpriteBounds | null {
   return { x0, y0, x1, y1 };
 }
 
+/** 把包围盒裁成具体像素：越界部分按透明处理。 */
+export function cropToBounds(image: RgbaImage, bounds: SpriteBounds): RgbaImage {
+  const width = bounds.x1 - bounds.x0 + 1;
+  const height = bounds.y1 - bounds.y0 + 1;
+  if (width < 1 || height < 1) throw new RangeError(`裁剪框必须非空，收到 ${bounds.x0},${bounds.y0}..${bounds.x1},${bounds.y1}`);
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (let y = 0; y < height; y++) {
+    const srcY = bounds.y0 + y;
+    if (srcY < 0 || srcY >= image.height) continue;
+    for (let x = 0; x < width; x++) {
+      const srcX = bounds.x0 + x;
+      if (srcX < 0 || srcX >= image.width) continue;
+      const src = (srcY * image.width + srcX) * 4;
+      const dst = (y * width + x) * 4;
+      data[dst] = image.data[src];
+      data[dst + 1] = image.data[src + 1];
+      data[dst + 2] = image.data[src + 2];
+      data[dst + 3] = image.data[src + 3];
+    }
+  }
+  return { width, height, data };
+}
+
 /** 裁掉四周的全透明边；全透明时原样返回副本。 */
 export function cropToOpaqueBounds(image: RgbaImage): RgbaImage {
   const bounds = opaqueBounds(image);
   if (!bounds) return copyImage(image);
-  const width = bounds.x1 - bounds.x0 + 1;
-  const height = bounds.y1 - bounds.y0 + 1;
-  const data = new Uint8ClampedArray(width * height * 4);
-  for (let y = 0; y < height; y++) {
-    const srcStart = ((bounds.y0 + y) * image.width + bounds.x0) * 4;
-    data.set(image.data.subarray(srcStart, srcStart + width * 4), y * width * 4);
+  return cropToBounds(image, bounds);
+}
+
+/** 多帧非透明像素的并集包围盒；全部透明时返回 null。 */
+export function unionOpaqueBounds(images: RgbaImage[]): SpriteBounds | null {
+  let result: SpriteBounds | null = null;
+  for (const image of images) {
+    const bounds = opaqueBounds(image);
+    if (!bounds) continue;
+    result = result
+      ? {
+          x0: Math.min(result.x0, bounds.x0),
+          y0: Math.min(result.y0, bounds.y0),
+          x1: Math.max(result.x1, bounds.x1),
+          y1: Math.max(result.y1, bounds.y1),
+        }
+      : bounds;
   }
-  return { width, height, data };
+  return result;
 }
 
 /**
@@ -183,23 +217,24 @@ function averageColor(entries: RgbColor[]): RgbColor {
   return { r: Math.round(r / n), g: Math.round(g / n), b: Math.round(b / n) };
 }
 
-/**
- * 用中位切分（median cut）把非透明像素的颜色统一到最多 `maxColors` 色的调色板。
- * 只量化 RGB，透明像素原样保留，透明通道不变。
- */
-export function quantizeColors(image: RgbaImage, maxColors: number): RgbaImage {
-  if (!Number.isInteger(maxColors) || maxColors < 1) {
-    throw new RangeError(`maxColors 必须是正整数，收到 ${maxColors}`);
-  }
+interface PaletteLookup {
+  /** 输入颜色数不超过上限时为 null，表示无需量化。 */
+  palette: RgbColor[] | null;
+  lookup: Map<number, RgbColor>;
+}
+
+function buildPalette(images: RgbaImage[], maxColors: number): PaletteLookup {
   const opaque: RgbColor[] = [];
   const unique = new Set<number>();
-  for (let i = 0; i < image.data.length; i += 4) {
-    if (image.data[i + 3] === 0) continue;
-    const r = image.data[i], g = image.data[i + 1], b = image.data[i + 2];
-    opaque.push({ r, g, b });
-    unique.add(rgbKey(r, g, b));
+  for (const image of images) {
+    for (let i = 0; i < image.data.length; i += 4) {
+      if (image.data[i + 3] === 0) continue;
+      const r = image.data[i], g = image.data[i + 1], b = image.data[i + 2];
+      opaque.push({ r, g, b });
+      unique.add(rgbKey(r, g, b));
+    }
   }
-  if (unique.size <= maxColors) return copyImage(image);
+  if (unique.size <= maxColors) return { palette: null, lookup: new Map() };
 
   let boxes: ColorBox[] = [makeBox(opaque)];
   while (boxes.length < maxColors) {
@@ -219,9 +254,12 @@ export function quantizeColors(image: RgbaImage, maxColors: number): RgbaImage {
     boxes.splice(splitIndex, 1, makeBox(sorted.slice(0, mid)), makeBox(sorted.slice(mid)));
   }
 
-  const palette = boxes.map((box) => averageColor(box.entries));
-  const lookup = new Map<number, RgbColor>();
+  return { palette: boxes.map((box) => averageColor(box.entries)), lookup: new Map() };
+}
+
+function mapToPalette(image: RgbaImage, { palette, lookup }: PaletteLookup): RgbaImage {
   const result = copyImage(image);
+  if (!palette) return result;
   for (let i = 0; i < result.data.length; i += 4) {
     if (result.data[i + 3] === 0) continue;
     const r = result.data[i], g = result.data[i + 1], b = result.data[i + 2];
@@ -249,6 +287,17 @@ export function quantizeColors(image: RgbaImage, maxColors: number): RgbaImage {
 }
 
 /**
+ * 用中位切分（median cut）把非透明像素的颜色统一到最多 `maxColors` 色的调色板。
+ * 只量化 RGB，透明像素原样保留，透明通道不变。
+ */
+export function quantizeColors(image: RgbaImage, maxColors: number): RgbaImage {
+  if (!Number.isInteger(maxColors) || maxColors < 1) {
+    throw new RangeError(`maxColors 必须是正整数，收到 ${maxColors}`);
+  }
+  return mapToPalette(image, buildPalette([image], maxColors));
+}
+
+/**
  * 单件像素化流水线：可选纯色底抠图 → 裁掉透明边 → 保持宽高比最近邻缩到限定框内 → 统一调色板量化。
  * 输出可直接按 1:1 逻辑像素放到 320×180 场景画布上。
  */
@@ -264,4 +313,34 @@ export function pixelateSprite(image: RgbaImage, options: PixelateSpriteOptions)
   const height = Math.max(1, Math.min(maxHeight, Math.round(current.height * scale)));
   current = downsampleNearest(current, width, height);
   return quantizeColors(current, maxColors);
+}
+
+/**
+ * 多帧同构图精灵的像素化流水线：各帧分别抠图，之后共用并集包围盒裁剪、
+ * 同一缩放比例下采样、同一套调色板量化，保证交替显示时轮廓与配色都对齐。
+ */
+export function pixelateFrames(images: RgbaImage[], options: PixelateSpriteOptions): RgbaImage[] {
+  const { keyColor, keyTolerance = 0, maxWidth, maxHeight, maxColors } = options;
+  if (images.length === 0) throw new RangeError("至少需要一帧图像");
+  if (!Number.isInteger(maxWidth) || !Number.isInteger(maxHeight) || maxWidth < 1 || maxHeight < 1) {
+    throw new RangeError(`精灵最大尺寸必须是正整数，收到 ${maxWidth}x${maxHeight}`);
+  }
+  if (!Number.isInteger(maxColors) || maxColors < 1) {
+    throw new RangeError(`maxColors 必须是正整数，收到 ${maxColors}`);
+  }
+
+  const keyed = images.map((image) => (keyColor ? removeSolidBackground(image, keyColor, keyTolerance) : image));
+  const bounds = unionOpaqueBounds(keyed);
+  if (!bounds) return keyed.map(copyImage);
+  const boxWidth = bounds.x1 - bounds.x0 + 1;
+  const boxHeight = bounds.y1 - bounds.y0 + 1;
+  const scale = Math.min(1, maxWidth / boxWidth, maxHeight / boxHeight);
+  const width = Math.max(1, Math.min(maxWidth, Math.round(boxWidth * scale)));
+  const height = Math.max(1, Math.min(maxHeight, Math.round(boxHeight * scale)));
+
+  const downsampled = keyed.map((image) =>
+    downsampleNearest(cropToBounds(image, bounds), width, height),
+  );
+  const palette = buildPalette(downsampled, maxColors);
+  return downsampled.map((frame) => mapToPalette(frame, palette));
 }

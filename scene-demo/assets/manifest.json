@@ -50,6 +50,72 @@
         "outputHeight": 72
       },
       "generatedAt": "2026-12-22"
+    },
+    {
+      "id": "water-01",
+      "type": "single",
+      "file": "original/single/water-01-raw.png",
+      "processedFile": "processed/water/water-01.png",
+      "status": "canonical",
+      "prompt": "参考图1中的那条小溪，单独画出这段溪水的水面：一条从画面左侧蜿蜒延伸到右侧的横向溪流带，水面是清澈的蓝绿色与青绿色，边缘清晰锐利，水面分布浅青白色像素高光和深蓝绿色水纹。水纹从左到右排列，这一帧为相位 A：浅色波光条纹集中在靠左的位置。溪水横向完整呈现在画面中，上下左右都留出纯洋红色（#FF00FF）背景，背景完全均匀，无渐变、无纹理、无河岸草地、无石头、无地面、无阴影、无其他物体。16-bit 像素风格，与参考图水面风格一致，不要文字，不要 UI。",
+      "model": "doubao-seedream-5-0-flash",
+      "size": "1024x1024",
+      "format": "png",
+      "source": "image-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), reference key-art-01, solid #FF00FF background, 1 request, prompt optimize off, watermark off",
+      "animation": {
+        "group": "water",
+        "frameIndex": 0,
+        "frameCount": 2,
+        "fps": 3
+      },
+      "processing": {
+        "script": "scripts/process-asset.ts",
+        "keyColor": "#FF00FF",
+        "keyTolerance": 0,
+        "cropToOpaque": true,
+        "sharedFrameCrop": true,
+        "downsample": "nearest",
+        "maxWidth": 180,
+        "maxHeight": 180,
+        "maxColors": 32,
+        "sharedPalette": true,
+        "outputWidth": 180,
+        "outputHeight": 76
+      },
+      "generatedAt": "2026-12-22"
+    },
+    {
+      "id": "water-02",
+      "type": "single",
+      "file": "original/single/water-02-raw.png",
+      "processedFile": "processed/water/water-02.png",
+      "status": "canonical",
+      "prompt": "图1是整体风格参考，图2是溪水单件的上一帧。请在保持与图2完全相同的溪水轮廓、形状、位置、大小、配色和纯洋红色（#FF00FF）背景的前提下，只把水面上的浅色波光点和水纹条纹整体向右平移约半个波纹间隔，作为流动动画的下一帧（相位 B）：轮廓边缘完全不动，只有水面内部的波纹位置改变。16-bit 像素风格，与图2一致，背景纯洋红色完全均匀，无渐变、无纹理、无河岸、无石头、无阴影、无其他物体，不要文字，不要 UI。",
+      "model": "doubao-seedream-5-0-flash",
+      "size": "1024x1024",
+      "format": "png",
+      "source": "image-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), references key-art-01 and water-01-raw as previous frame, solid #FF00FF background, 1 request, prompt optimize off, watermark off",
+      "animation": {
+        "group": "water",
+        "frameIndex": 1,
+        "frameCount": 2,
+        "fps": 3
+      },
+      "processing": {
+        "script": "scripts/process-asset.ts",
+        "keyColor": "#FF00FF",
+        "keyTolerance": 0,
+        "cropToOpaque": true,
+        "sharedFrameCrop": true,
+        "downsample": "nearest",
+        "maxWidth": 180,
+        "maxHeight": 180,
+        "maxColors": 32,
+        "sharedPalette": true,
+        "outputWidth": 180,
+        "outputHeight": 76
+      },
+      "generatedAt": "2026-12-22"
     }
   ]
 }

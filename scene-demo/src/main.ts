@@ -2,7 +2,16 @@ import "ply2d/style.css";
 import "./style.css";
 import type { RgbaImage } from "ply2d";
 import treeSpriteUrl from "../assets/processed/tree/tree-01.png";
-import { DISPLAY_SCALE, LOGICAL_HEIGHT, LOGICAL_WIDTH, createPixelScene } from "./scene";
+import waterFrame1Url from "../assets/processed/water/water-01.png";
+import waterFrame2Url from "../assets/processed/water/water-02.png";
+import {
+  DISPLAY_SCALE,
+  LOGICAL_HEIGHT,
+  LOGICAL_WIDTH,
+  WATER_FRAME_INTERVAL_MS,
+  createPixelScene,
+  setWaterFrame,
+} from "./scene";
 
 /** 从 URL 加载像素精灵 PNG，解码成 RGBA 像素数据，保留原始调色板与透明通道。 */
 async function loadSprite(url: string): Promise<RgbaImage> {
@@ -33,14 +42,31 @@ async function mountScene(): Promise<void> {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("浏览器不支持 2D 画布");
 
-  const treeSprite = await loadSprite(treeSpriteUrl);
-  const scene = createPixelScene(treeSprite);
-  scene.render();
+  const [treeSprite, waterFrame1, waterFrame2] = await Promise.all([
+    loadSprite(treeSpriteUrl),
+    loadSprite(waterFrame1Url),
+    loadSprite(waterFrame2Url),
+  ]);
+  const waterFrames = [waterFrame1, waterFrame2];
+  const scene = createPixelScene(treeSprite, waterFrames);
 
   const image = ctx.createImageData(LOGICAL_WIDTH, LOGICAL_HEIGHT);
   const pixels = scene.stage.buf32;
-  image.data.set(new Uint8ClampedArray(pixels.buffer, pixels.byteOffset, pixels.byteLength));
-  ctx.putImageData(image, 0, 0);
+  const frameBuffer = new Uint8ClampedArray(pixels.buffer, pixels.byteOffset, pixels.byteLength);
+
+  const drawFrame = (frameIndex: number): void => {
+    setWaterFrame(scene, frameIndex);
+    scene.render();
+    image.data.set(frameBuffer);
+    ctx.putImageData(image, 0, 0);
+  };
+
+  let currentFrame = 0;
+  drawFrame(currentFrame);
+  window.setInterval(() => {
+    currentFrame = (currentFrame + 1) % waterFrames.length;
+    drawFrame(currentFrame);
+  }, WATER_FRAME_INTERVAL_MS);
 }
 
 mountScene().catch((error: unknown) => {

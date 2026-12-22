@@ -7,15 +7,29 @@ import {
   BACKGROUND_COLOR,
   LOGICAL_HEIGHT,
   LOGICAL_WIDTH,
+  WATER_FRAME_INTERVAL_MS,
   createPixelScene,
+  setWaterFrame,
 } from "../src/scene";
 
 const TREE_SPRITE_PATH = fileURLToPath(new URL("../assets/processed/tree/tree-01.png", import.meta.url));
+const WATER_FRAME_PATHS = [
+  fileURLToPath(new URL("../assets/processed/water/water-01.png", import.meta.url)),
+  fileURLToPath(new URL("../assets/processed/water/water-02.png", import.meta.url)),
+];
 
-async function loadTreeSprite(): Promise<RgbaImage> {
-  const bytes = new Uint8Array(await readFile(TREE_SPRITE_PATH));
+async function loadSprite(path: string): Promise<RgbaImage> {
+  const bytes = new Uint8Array(await readFile(path));
   const decoded = await decodePng(bytes);
   return { width: decoded.width, height: decoded.height, data: new Uint8ClampedArray(decoded.data) };
+}
+
+async function loadTreeSprite(): Promise<RgbaImage> {
+  return loadSprite(TREE_SPRITE_PATH);
+}
+
+async function loadWaterFrames(): Promise<RgbaImage[]> {
+  return Promise.all(WATER_FRAME_PATHS.map(loadSprite));
 }
 
 describe("pixel scene composition", () => {
@@ -67,5 +81,61 @@ describe("pixel scene composition", () => {
     }
     expect(nonBackground).toBe(opaqueCount);
     expect(opaqueCount).toBeGreaterThan(1000);
+  });
+
+  it("alternates two aligned water frames so only the stream region changes", async () => {
+    const tree = await loadTreeSprite();
+    const [waterFrame0, waterFrame1] = await loadWaterFrames();
+    expect(waterFrame0.width).toBe(waterFrame1.width);
+    expect(waterFrame0.height).toBe(waterFrame1.height);
+
+    const scene = createPixelScene(tree, [waterFrame0, waterFrame1]);
+    expect(scene.get("water-01")?.visible).toBe(true);
+    expect(scene.get("water-02")?.visible).toBe(false);
+
+    setWaterFrame(scene, 0);
+    scene.render();
+    const snap0 = new Uint32Array(scene.stage.buf32);
+
+    setWaterFrame(scene, 1);
+    expect(scene.get("water-01")?.visible).toBe(false);
+    expect(scene.get("water-02")?.visible).toBe(true);
+    scene.render();
+    const snap1 = new Uint32Array(scene.stage.buf32);
+
+    // 溪水精灵按 1:1 逻辑像素落在 (140, 98)，两帧都要逐像素对齐到同一位置。
+    const originX = 140;
+    const originY = 98;
+    for (const [frame, snap] of [
+      [waterFrame0, snap0],
+      [waterFrame1, snap1],
+    ] as const) {
+      for (let y = 0; y < frame.height; y++) {
+        for (let x = 0; x < frame.width; x++) {
+          const i = (y * frame.width + x) * 4;
+          if (frame.data[i + 3] === 0) continue;
+          const expected = packRgba(frame.data[i], frame.data[i + 1], frame.data[i + 2], frame.data[i + 3]);
+          expect(snap[(originY + y) * LOGICAL_WIDTH + originX + x]).toBe(expected);
+        }
+      }
+    }
+
+    let changed = 0;
+    for (let y = 0; y < LOGICAL_HEIGHT; y++) {
+      for (let x = 0; x < LOGICAL_WIDTH; x++) {
+        if (snap0[y * LOGICAL_WIDTH + x] === snap1[y * LOGICAL_WIDTH + x]) continue;
+        changed++;
+        const insideWater =
+          x >= originX && x < originX + waterFrame0.width && y >= originY && y < originY + waterFrame0.height;
+        expect(insideWater).toBe(true);
+      }
+    }
+    expect(changed).toBeGreaterThan(500);
+  });
+
+  it("keeps the water frame interval within 2 to 4 fps", () => {
+    const fps = 1000 / WATER_FRAME_INTERVAL_MS;
+    expect(fps).toBeGreaterThanOrEqual(2);
+    expect(fps).toBeLessThanOrEqual(4);
   });
 });

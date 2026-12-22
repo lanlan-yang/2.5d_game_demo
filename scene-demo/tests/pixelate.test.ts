@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { RgbaImage } from "ply2d";
 import {
+  cropToBounds,
   cropToOpaqueBounds,
   downsampleNearest,
   opaqueBounds,
+  pixelateFrames,
   pixelateSprite,
   quantizeColors,
   removeSolidBackground,
+  unionOpaqueBounds,
 } from "../src/pixelate";
 
 const MAGENTA_KEY = { r: 255, g: 0, b: 255 };
@@ -186,5 +189,67 @@ describe("pixelateSprite", () => {
 
     expect(result.width).toBe(2);
     expect(result.height).toBe(4);
+  });
+});
+
+describe("unionOpaqueBounds and cropToBounds", () => {
+  it("unions opaque bounds across frames and treats out-of-range crop pixels as transparent", () => {
+    const frameA = makeImage(4, 1, [rgba(10, 20, 30), rgba(0, 0, 0, 0), rgba(0, 0, 0, 0), rgba(0, 0, 0, 0)]);
+    const frameB = makeImage(4, 1, [rgba(0, 0, 0, 0), rgba(0, 0, 0, 0), rgba(0, 0, 0, 0), rgba(40, 50, 60)]);
+
+    expect(unionOpaqueBounds([frameA, frameB])).toEqual({ x0: 0, y0: 0, x1: 3, y1: 0 });
+    expect(unionOpaqueBounds([makeImage(1, 1, [rgba(0, 0, 0, 0)])])).toBeNull();
+
+    const clipped = cropToBounds(frameA, { x0: -1, y0: 0, x1: 1, y1: 0 });
+    expect(clipped.width).toBe(3);
+    expect(clipped.height).toBe(1);
+    expect(pixelAt(clipped, 0, 0)).toEqual(rgba(0, 0, 0, 0));
+    expect(pixelAt(clipped, 1, 0)).toEqual(rgba(10, 20, 30));
+  });
+});
+
+describe("pixelateFrames", () => {
+  it("shares one crop box and output size so differing frames stay aligned pixel for pixel", () => {
+    const frameA = makeImage(4, 1, [rgba(40, 140, 70), rgba(30, 100, 200), rgba(255, 0, 255), rgba(255, 0, 255)]);
+    const frameB = makeImage(4, 1, [rgba(255, 0, 255), rgba(30, 100, 200), rgba(40, 140, 70), rgba(255, 0, 255)]);
+
+    const [outA, outB] = pixelateFrames([frameA, frameB], {
+      keyColor: MAGENTA_KEY,
+      maxWidth: 4,
+      maxHeight: 2,
+      maxColors: 16,
+    });
+
+    expect(outA.width).toBe(3);
+    expect(outA.height).toBe(1);
+    expect(outB.width).toBe(outA.width);
+    expect(outB.height).toBe(outA.height);
+    expect(pixelAt(outA, 0, 0)).toEqual(rgba(40, 140, 70));
+    expect(pixelAt(outA, 1, 0)).toEqual(rgba(30, 100, 200));
+    expect(pixelAt(outA, 2, 0)).toEqual(rgba(0, 0, 0, 0));
+    expect(pixelAt(outB, 0, 0)).toEqual(rgba(0, 0, 0, 0));
+    expect(pixelAt(outB, 1, 0)).toEqual(rgba(30, 100, 200));
+    expect(pixelAt(outB, 2, 0)).toEqual(rgba(40, 140, 70));
+  });
+
+  it("quantizes all frames with the same palette so identical source colors stay identical", () => {
+    const frameA = makeImage(2, 1, [rgba(10, 10, 10), rgba(200, 40, 40)]);
+    const frameB = makeImage(2, 1, [rgba(230, 220, 210), rgba(200, 40, 40)]);
+
+    const [outA, outB] = pixelateFrames([frameA, frameB], {
+      maxWidth: 2,
+      maxHeight: 1,
+      maxColors: 2,
+    });
+
+    const palette = new Set<string>();
+    for (const frame of [outA, outB]) {
+      for (let x = 0; x < frame.width; x++) {
+        const [r, g, b] = pixelAt(frame, x, 0);
+        palette.add(`${r},${g},${b}`);
+      }
+    }
+    expect(palette.size).toBeLessThanOrEqual(2);
+    expect(pixelAt(outA, 1, 0)).toEqual(pixelAt(outB, 1, 0));
   });
 });
