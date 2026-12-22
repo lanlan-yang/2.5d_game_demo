@@ -12,15 +12,15 @@ import type { RgbColor } from "../pixelate.ts";
 import { hash2, valueNoise } from "./noise.ts";
 import { samplePolyline, type GroundPoint } from "./ground-layout.ts";
 
-/** 草地七档绿：0 最深（草叶根部、斑块阴影），6 最亮（叶尖）。 */
+/** 草地七档绿：0 最深（草叶根部、斑块阴影），6 最亮（叶尖）。取值按整图 key-art-03 的草地亮度分位抽。 */
 const GRASS_TONES: RgbColor[] = [
-  { r: 74, g: 114, b: 58 },
-  { r: 86, g: 128, b: 62 },
-  { r: 98, g: 142, b: 68 },
-  { r: 112, g: 154, b: 74 },
-  { r: 126, g: 166, b: 82 },
-  { r: 140, g: 178, b: 90 },
-  { r: 156, g: 190, b: 100 },
+  { r: 87, g: 118, b: 30 },
+  { r: 118, g: 146, b: 29 },
+  { r: 138, g: 162, b: 28 },
+  { r: 157, g: 175, b: 26 },
+  { r: 171, g: 185, b: 26 },
+  { r: 184, g: 194, b: 27 },
+  { r: 199, g: 209, b: 34 },
 ];
 
 /** 小花四色：白、金、天蓝、淡粉，都是 1 像素的点，靠数量而不是尺寸才看得出是花。 */
@@ -31,14 +31,14 @@ const FLOWER_COLORS: RgbColor[] = [
   { r: 240, g: 170, b: 190 },
 ];
 
-/** 溪水：深处、中间、岸边硬边、波光亮线、亮线下暗影、白波光。 */
+/** 溪水：深处、中间、岸边硬边、波光亮线、亮线下暗影、白波光。取值按整图 key-art-03 的水面亮度分位抽。 */
 export const WATER_COLORS = {
-  deep: { r: 40, g: 92, b: 122 },
-  mid: { r: 54, g: 112, b: 140 },
-  rim: { r: 28, g: 70, b: 98 },
-  wave: { r: 126, g: 186, b: 202 },
-  waveShadow: { r: 32, g: 80, b: 108 },
-  sparkle: { r: 224, g: 240, b: 242 },
+  deep: { r: 20, g: 155, b: 179 },
+  mid: { r: 22, g: 169, b: 189 },
+  rim: { r: 37, g: 74, b: 84 },
+  wave: { r: 68, g: 202, b: 220 },
+  waveShadow: { r: 27, g: 134, b: 160 },
+  sparkle: { r: 220, g: 241, b: 248 },
 } satisfies Record<string, RgbColor>;
 
 /** 岸线沙土：贴水湿沙、干沙、亮沙、与草地交界的暗线。 */
