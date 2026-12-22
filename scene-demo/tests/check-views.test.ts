@@ -15,7 +15,7 @@ const GATE_DIR = join(REPO_ROOT, "tools", "sprite-stacking");
 /** 闸门脚本固定用项目内虚拟环境，找不到就整组跳过，不让没装 Python 的机器挂掉 `npm test`。 */
 const VENV_PYTHON = join(GATE_DIR, ".venv", process.platform === "win32" ? "Scripts/python.exe" : "bin/python");
 /** 现有的石头四视图模型表，2x2 排布、洋红底，是第一件真实闸门素材。 */
-const STONE_VIEWS = join(SCENE_DIR, "assets", "original", "single", "stone-03-views-raw.png");
+const STONE_VIEWS = join(SCENE_DIR, "assets", "library", "stone-03", "views-raw.png");
 
 interface GateResult {
   code: number | null;
@@ -66,7 +66,7 @@ describe.skipIf(!existsSync(VENV_PYTHON))("check:views 命令行闸门", () => {
     try {
       const result = await runGate([
         "--input",
-        join(SCENE_DIR, "assets", "original", "single", "no-such-views.png"),
+        join(SCENE_DIR, "assets", "library", "ghost", "views-raw.png"),
         "--name",
         "ghost",
         "--out",

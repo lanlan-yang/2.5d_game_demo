@@ -17,11 +17,11 @@ const DEFAULT_BG_TOL = "60";
 const USAGE = `用法：npm run check:views -- --input <四视图模型表> --name <素材名> [--out <输出目录>] [上游脚本参数...]
 
   --input   2x2 四视图模型表 PNG（上=TOP、右上=SIDE、左下=FRONT、右下=BACK）
-  --name    素材名，决定默认输出目录 assets/checks/<素材名>/
-  --out     输出目录，默认 assets/checks/<素材名>/
+  --name    素材名，决定默认输出目录 assets/library/<素材名>/
+  --out     输出目录，默认 assets/library/<素材名>/
   其余参数（--slices、--shade、--bg-tol 等）原样转发给上游 views_to_slices.py
 
-产出的三个文件（都在输出目录下）：
+产出的三个文件（都在素材库里该素材的目录下）：
   slices.png   切片条带（运行时证据）
   check.png    检查图：四视图 + 8 角度转台 + 1:1 瓦片 + 爆炸图
   viewer.html  交互式转台页面（不入版本库）`;
@@ -62,7 +62,7 @@ function parseArgs(argv: string[]): GateOptions {
   return {
     input: resolve(input),
     name,
-    outDir: outDir ? resolve(outDir) : resolve(SCENE_DIR, "assets", "checks", name),
+    outDir: outDir ? resolve(outDir) : resolve(SCENE_DIR, "assets", "library", name),
     forwarded,
   };
 }

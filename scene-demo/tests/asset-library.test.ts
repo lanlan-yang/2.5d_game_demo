@@ -1,0 +1,140 @@
+import { access, readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+
+/** 素材库根目录与唯一索引，测试里的路径都从这两处出发。 */
+const LIBRARY_DIR = fileURLToPath(new URL("../assets/library/", import.meta.url));
+const MANIFEST_PATH = fileURLToPath(new URL("../assets/manifest.json", import.meta.url));
+/** 体积来源的三种取值：四视图雕刻、直接体素、单层手绘立面。 */
+const VOLUME_SOURCES = ["four-view", "voxel", "sprite"];
+/** 第一版溪边小景的素材，迁移后必须一件不少地留在库里。 */
+const MIGRATED_IDS = [
+  "key-art-01",
+  "key-art-02",
+  "sky-01",
+  "hills-01",
+  "grass-01",
+  "water-01",
+  "water-02",
+  "tree-01",
+  "tree-02",
+  "tree-03",
+  "bush-01",
+  "clump-01",
+  "clump-02",
+  "clump-03",
+  "stone-01",
+  "stone-02",
+  "stone-03",
+];
+/** 俯视小镇首批 13 件，素材在后续工单里填，这一票只落条目与目录。 */
+const PLANNED_IDS = [
+  "house-01",
+  "house-02",
+  "torii-01",
+  "sakura-01",
+  "maple-01",
+  "tree-04",
+  "bush-02",
+  "well-01",
+  "lantern-01",
+  "bridge-01",
+  "fence-01",
+  "stone-04",
+  "flower-01",
+];
+
+interface AssetEntry {
+  id: string;
+  type: string;
+  status: string;
+  dir: string;
+  volumeSource?: string;
+  targetSize?: string;
+  prompt?: string;
+  model?: string;
+  size?: string;
+  files: Record<string, string>;
+  migratedFrom?: Record<string, string>;
+}
+
+interface Manifest {
+  version: number;
+  assets: AssetEntry[];
+}
+
+async function readManifest(): Promise<Manifest> {
+  return JSON.parse(await readFile(MANIFEST_PATH, "utf8")) as Manifest;
+}
+
+function entryOf(manifest: Manifest, id: string): AssetEntry {
+  const asset = manifest.assets.find((candidate) => candidate.id === id);
+  if (!asset) throw new Error(`manifest 里没有 ${id}`);
+  return asset;
+}
+
+describe("asset library manifest", () => {
+  it("keeps one directory per asset and only lists files that really exist", async () => {
+    const manifest = await readManifest();
+    expect(manifest.version).toBe(2);
+
+    const dirs = new Set<string>();
+    for (const asset of manifest.assets) {
+      expect(asset.dir, `${asset.id} 必须有 dir`).toBeTruthy();
+      expect(dirs.has(asset.dir), `目录 ${asset.dir} 被多件素材共用`).toBe(false);
+      dirs.add(asset.dir);
+      for (const [kind, file] of Object.entries(asset.files)) {
+        await expect(
+          access(join(LIBRARY_DIR, asset.dir, file)),
+          `${asset.id} 的 ${kind} 文件不存在`,
+        ).resolves.toBeUndefined();
+      }
+    }
+  });
+
+  it("labels every sprite with one of the three volume sources and leaves key art unlabelled", async () => {
+    const manifest = await readManifest();
+    for (const asset of manifest.assets) {
+      if (asset.type === "key-art") {
+        expect(asset.volumeSource, `${asset.id} 是整图，不该有体积来源`).toBeUndefined();
+        continue;
+      }
+      expect(VOLUME_SOURCES, `${asset.id} 的体积来源取值`).toContain(asset.volumeSource);
+    }
+  });
+
+  it("keeps every migrated asset traceable to the old flat path", async () => {
+    const manifest = await readManifest();
+    for (const id of MIGRATED_IDS) {
+      const asset = entryOf(manifest, id);
+      const migrated = asset.migratedFrom ?? {};
+      expect(Object.keys(migrated).length, `${id} 缺少迁移来源`).toBeGreaterThan(0);
+      for (const [kind, oldPath] of Object.entries(migrated)) {
+        expect(asset.files[kind], `${id} 的 ${kind} 缺少新路径`).toBeTruthy();
+        expect(/^(original|processed|checks)\//.test(oldPath), `${id} 的 ${kind} 迁移来源 ${oldPath}`).toBe(true);
+      }
+    }
+  });
+
+  it("keeps the thirteen planned town assets as empty placeholder entries", async () => {
+    const manifest = await readManifest();
+    for (const id of PLANNED_IDS) {
+      const asset = entryOf(manifest, id);
+      expect(asset.status, `${id} 状态`).toBe("planned");
+      expect(asset.files, `${id} 还没有产物`).toEqual({});
+      expect(asset.targetSize, `${id} 目标尺寸`).toMatch(/^\d+x\d+$/);
+      expect(asset.prompt, `${id} 的 prompt 留给生成工单`).toBeUndefined();
+    }
+  });
+
+  it("records prompt, model and size for every asset that already has files", async () => {
+    const manifest = await readManifest();
+    for (const asset of manifest.assets) {
+      if (Object.keys(asset.files).length === 0) continue;
+      expect(asset.prompt, `${asset.id} prompt`).toBeTruthy();
+      expect(asset.model, `${asset.id} model`).toBeTruthy();
+      expect(asset.size, `${asset.id} size`).toBeTruthy();
+    }
+  });
+});

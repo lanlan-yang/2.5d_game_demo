@@ -2,13 +2,14 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import type { RgbaImage } from "ply2d";
 import { decodePng, encodePng } from "ply2d/importers/png";
-import { opaqueBounds, pixelateFrames, rgbKey, type RgbColor } from "../src/pixelate.ts";
+import { opaqueBounds, pixelateFrames, rgbKey, type DownsampleMode, type RgbColor } from "../src/pixelate.ts";
 
 interface CliOptions {
   inputs: string[];
   outputs: string[];
   key?: RgbColor;
   tolerance: number;
+  downsample: DownsampleMode;
   maxWidth: number;
   maxHeight: number;
   maxColors: number;
@@ -29,6 +30,7 @@ function parseArgs(argv: string[]): CliOptions {
     inputs: [],
     outputs: [],
     tolerance: 0,
+    downsample: "nearest",
     maxWidth: 72,
     maxHeight: 72,
     maxColors: 32,
@@ -51,6 +53,13 @@ function parseArgs(argv: string[]): CliOptions {
         break;
       case "--tolerance":
         options.tolerance = Number(next);
+        i++;
+        break;
+      case "--downsample":
+        if (next !== "nearest" && next !== "box") {
+          throw new Error(`--downsample 只支持 nearest 或 box，收到 ${next}`);
+        }
+        options.downsample = next;
         i++;
         break;
       case "--max-width":
@@ -97,6 +106,7 @@ async function main(): Promise<void> {
   const frames = pixelateFrames(sources, {
     keyColor: options.key,
     keyTolerance: options.tolerance,
+    downsample: options.downsample,
     maxWidth: options.maxWidth,
     maxHeight: options.maxHeight,
     maxColors: options.maxColors,
@@ -115,7 +125,7 @@ async function main(): Promise<void> {
     const bounds = opaqueBounds(result);
     console.log(`输入 ${options.inputs[i]} ${source.width}x${source.height}（非透明色 ${opaqueColorCount(source)} 种）`);
     console.log(
-      `输出 ${result.width}x${result.height}（非透明像素 ${opaque}/${result.width * result.height}，` +
+      `输出 ${result.width}x${result.height}（${options.downsample} 下采样，非透明像素 ${opaque}/${result.width * result.height}，` +
         `颜色 ${opaqueColorCount(result)} 种，包围盒 ${bounds ? `${bounds.x0},${bounds.y0}..${bounds.x1},${bounds.y1}` : "空"}）`,
     );
     console.log(`已写入 ${outputPath}`);

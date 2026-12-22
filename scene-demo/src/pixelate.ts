@@ -18,11 +18,16 @@ export interface SpriteBounds {
   y1: number;
 }
 
+/** 下采样方式：`nearest` 守住单件硬边，`box` 用区域平均抹平大面积贴图的颗粒。 */
+export type DownsampleMode = "nearest" | "box";
+
 export interface PixelateOptions {
   /** 纯色底的底色；不传则跳过抠图。 */
   keyColor?: RgbColor;
   /** 对底色偏向的容忍度，默认 0。 */
   keyTolerance?: number;
+  /** 下采样方式，默认 `nearest`；地面与大面积贴图用 `box`。 */
+  downsample?: DownsampleMode;
   /** 处理后精灵的最大宽度（逻辑像素）。 */
   maxWidth: number;
   /** 处理后精灵的最大高度（逻辑像素）。 */
@@ -181,6 +186,70 @@ export function downsampleNearest(image: RgbaImage, width: number, height: numbe
   return { width, height, data };
 }
 
+/**
+ * 源像素在某个目标坐标上的覆盖权重：目标像素 t 覆盖源区间 [t*scale, (t+1)*scale)，
+ * 与源像素 s 的覆盖长度就是权重，非整数倍缩放时两端像素按比例计入。
+ */
+function coverageWeights(sourceLength: number, targetLength: number): Array<Array<[number, number]>> {
+  const scale = sourceLength / targetLength;
+  const result: Array<Array<[number, number]>> = [];
+  for (let target = 0; target < targetLength; target++) {
+    const start = target * scale;
+    const end = (target + 1) * scale;
+    const entries: Array<[number, number]> = [];
+    for (let source = Math.floor(start); source < sourceLength && source < end; source++) {
+      const overlap = Math.min(end, source + 1) - Math.max(start, source);
+      if (overlap > 0) entries.push([source, overlap]);
+    }
+    result.push(entries);
+  }
+  return result;
+}
+
+/**
+ * 区域平均下采样：每个目标像素取所覆盖源区域的平均颜色，适合地面与大面积贴图。
+ * 最近邻在 6×6 的源块里只取 1 个像素，会把原图的颗粒放大成雪花噪点；区域平均把颗粒抹平。
+ * 颜色按 alpha 前置乘后平均，透明像素不会给边缘染上黑边；放大时按子像素覆盖面积取样。
+ */
+export function downsampleBox(image: RgbaImage, width: number, height: number): RgbaImage {
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1) {
+    throw new RangeError(`目标尺寸必须是正整数，收到 ${width}x${height}`);
+  }
+  if (image.width === width && image.height === height) return copyImage(image);
+  const data = new Uint8ClampedArray(width * height * 4);
+  const columns = coverageWeights(image.width, width);
+  const rows = coverageWeights(image.height, height);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      let area = 0;
+      let alphaSum = 0;
+      let redSum = 0;
+      let greenSum = 0;
+      let blueSum = 0;
+      for (const [sourceY, rowWeight] of rows[y]) {
+        for (const [sourceX, columnWeight] of columns[x]) {
+          const weight = rowWeight * columnWeight;
+          area += weight;
+          const src = (sourceY * image.width + sourceX) * 4;
+          const alpha = image.data[src + 3] / 255;
+          if (alpha === 0) continue;
+          alphaSum += alpha * weight;
+          redSum += image.data[src] * alpha * weight;
+          greenSum += image.data[src + 1] * alpha * weight;
+          blueSum += image.data[src + 2] * alpha * weight;
+        }
+      }
+      if (area === 0 || alphaSum === 0) continue;
+      const dst = (y * width + x) * 4;
+      data[dst] = Math.round(redSum / alphaSum);
+      data[dst + 1] = Math.round(greenSum / alphaSum);
+      data[dst + 2] = Math.round(blueSum / alphaSum);
+      data[dst + 3] = Math.round((alphaSum / area) * 255);
+    }
+  }
+  return { width, height, data };
+}
+
 interface ColorBox {
   entries: RgbColor[];
   range: number;
@@ -298,7 +367,7 @@ export function quantizeColors(image: RgbaImage, maxColors: number): RgbaImage {
 }
 
 /**
- * 单件像素化流水线：可选纯色底抠图 → 裁掉透明边 → 保持宽高比最近邻缩到限定框内 → 统一调色板量化。
+ * 单件像素化流水线：可选纯色底抠图 → 裁掉透明边 → 保持宽高比缩到限定框内（最近邻或区域平均）→ 统一调色板量化。
  * 输出可直接按 1:1 逻辑像素放到 320×180 场景画布上。
  */
 export function pixelateSprite(image: RgbaImage, options: PixelateOptions): RgbaImage {
@@ -307,11 +376,14 @@ export function pixelateSprite(image: RgbaImage, options: PixelateOptions): Rgba
 
 /**
  * 多帧同构图精灵的像素化流水线：各帧分别抠图，之后共用并集包围盒裁剪、
- * 同一缩放比例下采样、同一套调色板量化，保证交替显示时轮廓与配色都对齐。
+ * 同一缩放比例与同一降采样方式下采样、同一套调色板量化，保证交替显示时轮廓与配色都对齐。
  */
 export function pixelateFrames(images: RgbaImage[], options: PixelateOptions): RgbaImage[] {
-  const { keyColor, keyTolerance = 0, maxWidth, maxHeight, maxColors } = options;
+  const { keyColor, keyTolerance = 0, downsample = "nearest", maxWidth, maxHeight, maxColors } = options;
   if (images.length === 0) throw new RangeError("至少需要一帧图像");
+  if (downsample !== "nearest" && downsample !== "box") {
+    throw new RangeError(`downsample 只支持 nearest 或 box，收到 ${String(downsample)}`);
+  }
   if (!Number.isInteger(maxWidth) || !Number.isInteger(maxHeight) || maxWidth < 1 || maxHeight < 1) {
     throw new RangeError(`精灵最大尺寸必须是正整数，收到 ${maxWidth}x${maxHeight}`);
   }
@@ -328,8 +400,9 @@ export function pixelateFrames(images: RgbaImage[], options: PixelateOptions): R
   const width = Math.max(1, Math.min(maxWidth, Math.round(boxWidth * scale)));
   const height = Math.max(1, Math.min(maxHeight, Math.round(boxHeight * scale)));
 
+  const sampler = downsample === "box" ? downsampleBox : downsampleNearest;
   const downsampled = keyed.map((image) =>
-    downsampleNearest(cropToBounds(image, bounds), width, height),
+    sampler(cropToBounds(image, bounds), width, height),
   );
   const palette = buildPalette(downsampled, maxColors);
   return downsampled.map((frame) => mapToPalette(frame, palette));

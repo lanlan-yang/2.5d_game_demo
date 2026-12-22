@@ -32,7 +32,7 @@ npm run dev
 | 命令 | 作用 |
 | --- | --- |
 | `npm run dev` | 启动本地开发服务器，浏览器实时预览场景 |
-| `npm test` | 跑全部测试：素材像素化、场景逐像素合成、无头浏览器页面快照 |
+| `npm test` | 跑全部测试：素材像素化、素材库索引、场景逐像素合成、无头浏览器页面快照 |
 | `npm run typecheck` | TypeScript 类型检查 |
 | `npm run build` | 类型检查并打包到 `scene-demo/dist/` |
 | `npm run preview` | 预览打包后的产物 |
@@ -44,20 +44,36 @@ npm run dev
 
 素材分两种：**整图**只用来看整体风格和构图，不直接进场景；**单件**是透明背景的单张物体图，像素化后成为场景里的一个**精灵**。
 
-原始单件放在 `scene-demo/assets/original/single/`，处理后的精灵放在 `scene-demo/assets/processed/<分类>/`，每张素材的 prompt、模型、尺寸和处理参数都记在 `scene-demo/assets/manifest.json` 里。
+## 素材库
+
+素材一件一个目录，放在 `scene-demo/assets/library/<id>/` 下：AI 原图、四视图模型表、像素化结果、闸门检查图和本地生成记录都待在同一个目录里，不会再散到 `assets/original/`、`assets/processed/`、`assets/checks/` 三处。`scene-demo/assets/manifest.json` 仍是跨目录的唯一索引，记着每件的 prompt、模型、尺寸、文件清单、体积来源和处理参数。
+
+目录里的文件名固定，不跟着素材名再起一遍：
+
+| 文件 | 放什么 |
+| --- | --- |
+| `raw.png` | AI 出的原始图（整图或单件） |
+| `views-raw.png` | 2x2 四视图模型表原图，只有四视图道具才有 |
+| `sprite.png` | 像素化后的单件精灵 |
+| `top.png`、`side.png`、`front.png`、`back.png` | 从四视图模型表拆出的四张视图，只有四视图道具才有 |
+| `slices.png`、`check.png` | 堆叠闸门的切片条带与检查图，只有过了闸门的道具才有 |
+| `notes.md` | 本地生成记录：闸门判定、重建命令、例外说明，可选 |
+
+manifest 里每条素材的 `dir` 指向自己的目录，`files` 列出目录内每个产物的文件名，`volumeSource` 记立体化方式（`four-view` / `voxel` / `sprite`，整图不填）。第一版的素材已经整库迁进来，`migratedFrom` 保留迁移前的平铺路径，随时能对上老位置；俯视小镇首批 13 件先落 `status: planned` 的占位条目，`files` 为空，素材在生成工单里填。
 
 以重新处理 `tree-02` 为例：
 
 ```bash
 cd scene-demo
-npm run process:asset -- --input assets/original/single/tree-02-raw.png --output assets/processed/tree/tree-02.png --key ff00ff --tolerance 48 --max-width 52 --max-height 52 --max-colors 32
+npm run process:asset -- --input assets/library/tree-02/raw.png --output assets/library/tree-02/sprite.png --key ff00ff --tolerance 48 --max-width 52 --max-height 52 --max-colors 32
 ```
 
 参数说明：
 
 - `--input` / `--output`：输入的原始图和输出的处理后精灵，可以重复多组，按顺序一一对应（溪水两帧可以一次处理两张）
 - `--key` / `--tolerance`：抠掉纯色背景的底色（6 位十六进制）和容差；不需要抠图时省略
-- `--max-width` / `--max-height`：最近邻缩放到这个框内，裁掉透明边
+- `--downsample`：降采样方式，`nearest`（默认）或 `box`。单件用 `nearest` 守住硬边；地面和大面积贴图用 `box` 区域平均，因为最近邻在一个 6×6 源块里只取 1 个像素，会把原图的颗粒放大成雪花噪点（实测数字见 `.scratch/pixel-scene` 10 号票）
+- `--max-width` / `--max-height`：缩放到这个框内并裁掉透明边，缩放方向由 `--downsample` 决定
 - `--max-colors`：调色板颜色数上限，默认 32
 
 每张素材实际用的参数以 `manifest.json` 里该素材的 `processing` 字段为准，照抄即可。重新处理完成后刷新浏览器就能看到效果。
@@ -68,28 +84,28 @@ npm run process:asset -- --input assets/original/single/tree-02-raw.png --output
 
 ```bash
 cd scene-demo
-npm run check:views -- --input assets/original/single/stone-03-views-raw.png --name stone-03 --slices 36
+npm run check:views -- --input assets/library/stone-03/views-raw.png --name stone-03 --slices 36
 ```
 
 参数说明：
 
-- `--input` / `--name`：2x2 四视图模型表和素材名，必填；输出目录默认 `assets/checks/<素材名>/`，可以用 `--out` 改
+- `--input` / `--name`：2x2 四视图模型表和素材名，必填；产物默认写进该素材的库目录 `assets/library/<素材名>/`，跨目录时可以用 `--out` 改
 - 其余参数（`--slices`、`--shade`、`--bg-tol` 等）原样转发给上游 `views_to_slices.py`；`--bg-tol` 不传时用 60，因为 AI 生成的洋红底带压缩噪点，上游默认的 28 抠不干净
 - 产物：`slices.png` 切片条带、`check.png` 检查图（四视图 + 8 角度转台 + 1:1 瓦片 + 爆炸图）入版本库；`viewer.html` 交互式转台只本地看（石头这一件约 150 KB），已在 `scene-demo/.gitignore` 里排除
 - 退出码非零表示闸门失败（文件缺失、视图数量不对、图片为空等），失败不推进该素材的像素化、雕刻和入场景，也不自动重试生成；已经入了场才被判定不通过的道具按工单记录处理（目前只有一块石头，见下一节）
 
 ### 石头四视图（精灵堆叠实验）
 
-第二块前景石头来自一张 2x2 的四视图模型表 `assets/original/single/stone-03-views-raw.png`，四个格子依次是顶、侧、前、后视图。处理命令：
+第二块前景石头来自一张 2x2 的四视图模型表 `assets/library/stone-03/views-raw.png`，四个格子依次是顶、侧、前、后视图。处理命令：
 
 ```bash
 cd scene-demo
-npm run process:stone-views -- --input assets/original/single/stone-03-views-raw.png --name stone-03 --size 30x20x11 --output-dir assets/processed/stone --key ff00ff --tolerance 48 --max-colors 32
+npm run process:stone-views -- --input assets/library/stone-03/views-raw.png --name stone-03 --size 30x20x11 --key ff00ff --tolerance 48 --max-colors 32
 ```
 
-`--size` 依次是体素体积的宽、深、高；四个视图会分别变成顶 30×20、侧 20×11、前/后 30×11。`src/scene.ts` 的 `createPixelScene` 收到 `stoneViews` 时，用 ply2d 的 `carveFourViews` 雕刻成体素，再按场景俯角烘焙成一张普通像素精灵替换 `stone-02`；不传 `stoneViews`、四视图加载失败或雕刻抛错时都会退回原来的单层石头，主场景其余精灵不受影响（`src/main.ts` 对实验单独加载并降级）。
+`--size` 依次是体素体积的宽、深、高；四个视图会分别变成顶 30×20、侧 20×11、前/后 30×11，产物按约定命名成 `top.png` / `side.png` / `front.png` / `back.png` 写进该素材的库目录（`--output-dir` 可改）。`src/scene.ts` 的 `createPixelScene` 收到 `stoneViews` 时，用 ply2d 的 `carveFourViews` 雕刻成体素，再按场景俯角烘焙成一张普通像素精灵替换 `stone-02`；不传 `stoneViews`、四视图加载失败或雕刻抛错时都会退回原来的单层石头，主场景其余精灵不受影响（`src/main.ts` 对实验单独加载并降级）。
 
-> 闸门判定：这块石头的四视图在 02 验收里被判**不通过**（SIDE 与 TOP/FRONT 的深度、高度比例差 19% / 11%，前/后视图在 08 的 30×11 网格里横向多放大约 77%，检查图见 `assets/checks/stone-03/check.png`）。03 决定**保留**它作为「四视图 → 雕刻 → 烘焙 → 入场景」链路可行的实验证据，这是对「失败不推进」规则的一次显式例外；代价、边界和为什么是例外见 [`.scratch/sprite-stacking-gate/issues/03-revert-or-keep-stone-03.md`](./.scratch/sprite-stacking-gate/issues/03-revert-or-keep-stone-03.md)。
+> 闸门判定：这块石头的四视图在 02 验收里被判**不通过**（SIDE 与 TOP/FRONT 的深度、高度比例差 19% / 11%，前/后视图在 08 的 30×11 网格里横向多放大约 77%，检查图见 `assets/library/stone-03/check.png`，生成记录见同目录 `notes.md`）。03 决定**保留**它作为「四视图 → 雕刻 → 烘焙 → 入场景」链路可行的实验证据，这是对「失败不推进」规则的一次显式例外；代价、边界和为什么是例外见 [`.scratch/sprite-stacking-gate/issues/03-revert-or-keep-stone-03.md`](./.scratch/sprite-stacking-gate/issues/03-revert-or-keep-stone-03.md)。
 
 ### 重新生成原始 AI 图（可选）
 
@@ -100,11 +116,11 @@ npm run process:stone-views -- --input assets/original/single/stone-03-views-raw
 node scripts/generate.js --model doubao-seedream-5-0-flash --prompt "<照抄 manifest 里该素材的 prompt>" --size 1024x1024 --output_format png --optimize false
 ```
 
-- prompt、模型、尺寸照抄 `manifest.json` 里对应素材，就能复现同一张图；图生图的单件还要用 `--reference_images` 传参考图（整图 `assets/original/key-art/key-art-01.png`，或上一帧溪水），本地文件需要先转成 Base64 Data URI。
+- prompt、模型、尺寸照抄 `manifest.json` 里对应素材，就能复现同一张图；图生图的单件还要用 `--reference_images` 传参考图（整图 `assets/library/key-art-01/raw.png`，或上一帧溪水），本地文件需要先转成 Base64 Data URI。
 - API Key 存在仓库根目录 `.env` 的 `ARK_API_KEY` 里（已被 `.gitignore` 忽略，不要写进代码或文档）；脚本只认运行环境变量 `ARK_API_KEY`，不会自己读 `.env`，启动前需要把该值注入环境。
 - 每次请求只出 1 张，脚本不自动重试；生成失败或效果不满意时由你手动决定是否再来一次。
 - 生成的图会下载到脚本输出的本地目录，按 stdout JSON 里的路径取图。
-- 新图覆盖到 `assets/original/` 对应文件后，按上面的 `npm run process:asset` 重新像素化；如果换了 prompt 或尺寸，记得同步更新 manifest 里该素材的 `prompt`、`size`、`source`。具体来源见各素材的 `source` 字段。
+- 新图覆盖到 `assets/library/<id>/raw.png`（四视图道具是 `views-raw.png`）后，按上面的 `npm run process:asset` 重新像素化；如果换了 prompt 或尺寸，记得同步更新 manifest 里该素材的 `prompt`、`size`、`source`。具体来源见各素材的 `source` 字段。
 
 ## 目录结构
 
@@ -122,18 +138,19 @@ scene-demo/
 │   │   ├── input.ts            WASD 与方向键输入，失焦/指针离开窗口时清空
 │   │   ├── scene.ts            俯视小镇骨架：createScene、地面占位、每帧合成
 │   │   └── main.ts             俯视小镇浏览器入口：显示放大与动画循环
-│   ├── pixelate.ts             像素化纯函数：抠图、最近邻缩放、调色板量化
+│   ├── pixelate.ts             像素化纯函数：抠图、最近邻与区域平均缩放、调色板量化
 │   └── style.css               页面样式
 ├── scripts/
 │   ├── process-asset.ts        像素化命令行工具
-│   ├── process-stone-views.ts  石头四视图拆分与像素化工具
+│   ├── process-stone-views.ts  四视图模型表拆分与像素化工具
 │   └── check-views.ts          四视图堆叠闸门包装命令
 ├── assets/
-│   ├── original/               原始 AI 素材（整图、单件）
-│   ├── processed/              像素化后的精灵
-│   ├── checks/                 闸门产物：按素材归档的切片条带与检查图（跑过闸门后才有）
-│   └── manifest.json           素材记录：prompt、模型、尺寸、来源、处理参数
-└── tests/                      像素化、场景合成、页面快照、闸门命令行测试
+│   ├── library/                素材库：一件一个目录，目录名就是素材 id
+│   │   ├── tree-01/            raw.png + sprite.png
+│   │   ├── stone-03/           views-raw.png + 四张视图 + 闸门产物 + notes.md
+│   │   └── house-01/           俯视小镇首批 13 件，先占目录与占位条目
+│   └── manifest.json           素材索引：prompt、模型、尺寸、文件清单、体积来源、处理参数
+└── tests/                      像素化、场景合成、素材库、页面快照、闸门命令行测试
 ```
 
 更多背景：术语统一见根目录 [GLOSSARY.md](./GLOSSARY.md)，渲染路线取舍见 [docs/adr/0001-single-layer-sprites-with-one-stacking-experiment.md](./docs/adr/0001-single-layer-sprites-with-one-stacking-experiment.md)，四视图堆叠闸门的定位与产物约定见 [docs/adr/0002-four-view-sprite-stacking-gate.md](./docs/adr/0002-four-view-sprite-stacking-gate.md)。

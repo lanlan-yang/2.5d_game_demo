@@ -3,6 +3,7 @@ import type { RgbaImage } from "ply2d";
 import {
   cropToBounds,
   cropToOpaqueBounds,
+  downsampleBox,
   downsampleNearest,
   opaqueBounds,
   pixelateFrames,
@@ -116,6 +117,64 @@ describe("downsampleNearest", () => {
   });
 });
 
+describe("downsampleBox", () => {
+  it("averages the source area covered by each target pixel instead of point sampling", () => {
+    // 4×4 的灰度梯度，每 2×2 合成一个目标像素。
+    const image = makeImage(4, 4, [
+      rgba(0, 0, 0), rgba(10, 10, 10), rgba(20, 20, 20), rgba(30, 30, 30),
+      rgba(40, 40, 40), rgba(50, 50, 50), rgba(60, 60, 60), rgba(70, 70, 70),
+      rgba(80, 80, 80), rgba(90, 90, 90), rgba(100, 100, 100), rgba(110, 110, 110),
+      rgba(120, 120, 120), rgba(130, 130, 130), rgba(140, 140, 140), rgba(150, 150, 150),
+    ]);
+
+    const result = downsampleBox(image, 2, 2);
+
+    expect(result.width).toBe(2);
+    expect(result.height).toBe(2);
+    expect(pixelAt(result, 0, 0)).toEqual(rgba(25, 25, 25));
+    expect(pixelAt(result, 1, 0)).toEqual(rgba(45, 45, 45));
+    expect(pixelAt(result, 0, 1)).toEqual(rgba(105, 105, 105));
+    expect(pixelAt(result, 1, 1)).toEqual(rgba(125, 125, 125));
+  });
+
+  it("weights partially covered source pixels by their overlap when the ratio is not an integer", () => {
+    // 3×1 → 2×1：左目标覆盖像素 0（全部）与 1（一半），右目标覆盖 1（一半）与 2（全部）。
+    const image = makeImage(3, 1, [rgba(0, 0, 0), rgba(100, 100, 100), rgba(200, 200, 200)]);
+
+    const result = downsampleBox(image, 2, 1);
+
+    expect(pixelAt(result, 0, 0)).toEqual(rgba(33, 33, 33));
+    expect(pixelAt(result, 1, 0)).toEqual(rgba(167, 167, 167));
+  });
+
+  it("averages color through alpha so transparent pixels never darken the edge", () => {
+    // 一半不透明、一半全透明：颜色只由不透明像素决定，alpha 折半，不掺黑。
+    const image = makeImage(2, 2, [
+      rgba(255, 0, 0), rgba(0, 255, 0),
+      rgba(0, 0, 0, 0), rgba(0, 0, 0, 0),
+    ]);
+
+    const result = downsampleBox(image, 1, 1);
+
+    expect(pixelAt(result, 0, 0)).toEqual(rgba(128, 128, 0, 128));
+  });
+
+  it("outputs the same pixels every run for the same input", () => {
+    const pixels: Array<[number, number, number, number]> = [];
+    for (let i = 0; i < 64; i++) {
+      pixels.push(rgba((i * 37) % 256, (i * 91) % 256, (i * 13) % 256));
+    }
+    const image = makeImage(8, 8, pixels);
+
+    const first = downsampleBox(image, 3, 3);
+    const second = downsampleBox(image, 3, 3);
+
+    expect(Array.from(second.data)).toEqual(Array.from(first.data));
+    expect(first.width).toBe(3);
+    expect(first.height).toBe(3);
+  });
+});
+
 describe("quantizeColors", () => {
   it("limits opaque colors to the palette size while keeping alpha and dimensions", () => {
     const pixels: Array<[number, number, number, number]> = [];
@@ -174,6 +233,20 @@ describe("pixelateSprite", () => {
     expect(pixelAt(result, 1, 0)[3]).toBe(255);
     expect(pixelAt(result, 0, 0)).toEqual(rgba(60, 140, 70));
     expect(pixelAt(result, 1, 0)).toEqual(rgba(180, 90, 50));
+  });
+
+  it("takes the box route when asked, so large flat textures keep no point-sample grain", () => {
+    const image = makeImage(4, 4, [
+      rgba(0, 0, 0), rgba(10, 10, 10), rgba(20, 20, 20), rgba(30, 30, 30),
+      rgba(40, 40, 40), rgba(50, 50, 50), rgba(60, 60, 60), rgba(70, 70, 70),
+      rgba(80, 80, 80), rgba(90, 90, 90), rgba(100, 100, 100), rgba(110, 110, 110),
+      rgba(120, 120, 120), rgba(130, 130, 130), rgba(140, 140, 140), rgba(150, 150, 150),
+    ]);
+
+    const result = pixelateSprite(image, { maxWidth: 2, maxHeight: 2, maxColors: 32, downsample: "box" });
+
+    expect(pixelAt(result, 0, 0)).toEqual(rgba(25, 25, 25));
+    expect(pixelAt(result, 1, 1)).toEqual(rgba(125, 125, 125));
   });
 
   it("keeps aspect ratio when only one axis is the constraint", () => {

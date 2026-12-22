@@ -6,13 +6,21 @@
 
 **Status:** ready-for-agent
 
-- [ ] 定义素材库目录约定并写进 README（一件一目录、目录内各产物的固定文件名）
-- [ ] `scripts/process-asset.ts` 增加降采样方式参数（`nearest` / `box`），默认仍是 `nearest`，地面与大面积贴图用 `box`
-- [ ] `manifest.json` 增加 `files` 与 `volumeSource` 字段，旧条目迁移到新结构且可追溯
-- [ ] 迁移或新建首批 13 件素材的库目录骨架（可以是空目录加条目占位，素材在 06 票填）
-- [ ] 测试：`box` 降采样后同一输入的输出逐像素一致；`files` 里列出的路径全部存在；`volumeSource` 取值校验
-- [ ] `npm test`、`npm run typecheck`、`npm run build` 全绿
+- [x] 定义素材库目录约定并写进 README（一件一目录、目录内各产物的固定文件名）
+- [x] `scripts/process-asset.ts` 增加降采样方式参数（`nearest` / `box`），默认仍是 `nearest`，地面与大面积贴图用 `box`
+- [x] `manifest.json` 增加 `files` 与 `volumeSource` 字段，旧条目迁移到新结构且可追溯
+- [x] 迁移或新建首批 13 件素材的库目录骨架（可以是空目录加条目占位，素材在 06 票填）
+- [x] 测试：`box` 降采样后同一输入的输出逐像素一致；`files` 里列出的路径全部存在；`volumeSource` 取值校验
+- [x] `npm test`、`npm run typecheck`、`npm run build` 全绿
 
 ## Comments
 
 - 2026-12-22：降采样改造的依据来自 `pixel-scene` 10 号票的实测诊断，数字见本票正文；`volumeSource` 三分法来自本轮 grill 的决定（小件体素、大件手绘立面）。
+- 2026-12-22 落地完成，几处值得记下的取舍：
+  - **整库迁移，不是只建新骨架**：第一版的 20 条记录全部从 `assets/original/` + `assets/processed/` + `assets/checks/` 搬进 `assets/library/<id>/`，文件名按约定归一成 `raw.png` / `sprite.png` / `views-raw.png` / 四张视图 / `check.png` / `slices.png`；`manifest.json` 每条留 `migratedFrom` 记旧路径，迁移可追溯。旧目录已清空删除，`ply2d/` 未动。
+  - **stone-03 折成一条记录**：原来 `stone-03-top/side/front/back` 四条共用一个模型表，与「一件一目录」和术语表「每件素材标注体积来源」对不上，也跟 06 票「13 件素材 = 13 个 id」不一致，所以合并成 `stone-03` 一条，`files` 里列出 `views-raw.png`、四张视图和闸门产物，`processing.outputSizes` 保留四个视图各自的目标尺寸，信息没有丢。
+  - **`box` 实现**：`downsampleBox` 按覆盖面积加权、颜色按 alpha 前置乘后平均，非整数倍缩放（如 1024→80）两端像素按比例计入；透明度不会被黑边污染。CLI 默认 `nearest`，`--downsample box` 显式开启；实测同一输入两次输出 SHA-256 一致。
+  - **闸门与视图拆分的落点跟着挪**：`check:views` 的默认 `--out` 改成 `assets/library/<素材名>/`，`process:stone-views` 输出改成固定文件名 `<视图>.png` 且 `--output-dir` 默认也是素材库目录（`--name` 决定默认目录），这样重建命令能逐字节复现库里的四张视图（已实测四个文件 hash 一致）。ADR-0002 补了一条落点修订。
+  - **旧素材没有重新像素化**：`sky-01` / `hills-01` / `grass-01` 的 `processing.downsample` 仍是 `nearest`，因为第一版场景要「原样保留」作对照，换 `box` 会改画面像素；`box` 留给 04 票的新地面底图。
+  - **13 件占位**：manifest 里是 `status: planned`、`files: {}`、带 `targetSize` 的条目，`volumeSource` 按 06 票计划先填 `sprite`；本地建了同名空目录，但 git 不跟踪空目录，目录会随 06 票的产物一起入库。
+  - **测试接缝**：落在既有的像素化纯函数测试（`downsampleBox` + `downsample` 选项）与新开的 `tests/asset-library.test.ts`（一目录一件、`files` 路径存在、`volumeSource` 三选一、旧 id 可追溯、13 件占位、有产物的条目必须带 prompt/model/size）；`scene.test.ts` 里旧的 manifest 校验搬到新文件，不再按 `file` / `processedFile` 平铺字段断言。

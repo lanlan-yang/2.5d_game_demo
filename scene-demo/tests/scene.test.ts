@@ -1,4 +1,4 @@
-import { access, readFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { packRgba, type RgbaImage } from "ply2d";
@@ -16,30 +16,28 @@ import {
 } from "../src/scene";
 
 const SPRITE_PATHS = {
-  sky: "../assets/processed/sky/sky-01.png",
-  hills: "../assets/processed/hills/hills-01.png",
-  grass: "../assets/processed/grass/grass-01.png",
-  tree1: "../assets/processed/tree/tree-01.png",
-  tree2: "../assets/processed/tree/tree-02.png",
-  tree3: "../assets/processed/tree/tree-03.png",
-  bush: "../assets/processed/bush/bush-01.png",
-  clump1: "../assets/processed/clump/clump-01.png",
-  clump2: "../assets/processed/clump/clump-02.png",
-  clump3: "../assets/processed/clump/clump-03.png",
-  stone1: "../assets/processed/stone/stone-01.png",
-  stone2: "../assets/processed/stone/stone-02.png",
-  water1: "../assets/processed/water/water-01.png",
-  water2: "../assets/processed/water/water-02.png",
+  sky: "../assets/library/sky-01/sprite.png",
+  hills: "../assets/library/hills-01/sprite.png",
+  grass: "../assets/library/grass-01/sprite.png",
+  tree1: "../assets/library/tree-01/sprite.png",
+  tree2: "../assets/library/tree-02/sprite.png",
+  tree3: "../assets/library/tree-03/sprite.png",
+  bush: "../assets/library/bush-01/sprite.png",
+  clump1: "../assets/library/clump-01/sprite.png",
+  clump2: "../assets/library/clump-02/sprite.png",
+  clump3: "../assets/library/clump-03/sprite.png",
+  stone1: "../assets/library/stone-01/sprite.png",
+  stone2: "../assets/library/stone-02/sprite.png",
+  water1: "../assets/library/water-01/sprite.png",
+  water2: "../assets/library/water-02/sprite.png",
 } as const;
 
 const STONE_VIEW_PATHS = {
-  top: "../assets/processed/stone/stone-03-top.png",
-  side: "../assets/processed/stone/stone-03-side.png",
-  front: "../assets/processed/stone/stone-03-front.png",
-  back: "../assets/processed/stone/stone-03-back.png",
+  top: "../assets/library/stone-03/top.png",
+  side: "../assets/library/stone-03/side.png",
+  front: "../assets/library/stone-03/front.png",
+  back: "../assets/library/stone-03/back.png",
 } as const;
-
-const MANIFEST_PATH = fileURLToPath(new URL("../assets/manifest.json", import.meta.url));
 
 async function loadSprite(path: string): Promise<RgbaImage> {
   const bytes = new Uint8Array(await readFile(path));
@@ -208,54 +206,6 @@ describe("processed single sprites", () => {
         expect(transparent).toBe(0);
       } else {
         expect(transparent, `${id} 透明通道`).toBeGreaterThan(0);
-      }
-    }
-  });
-});
-
-describe("manifest completeness", () => {
-  it("records prompt, model, size and files for every asset", async () => {
-    const manifest = JSON.parse(await readFile(MANIFEST_PATH, "utf8")) as {
-      assets: Array<{
-        id: string;
-        file: string;
-        processedFile?: string;
-        prompt?: string;
-        model?: string;
-        size?: string;
-      }>;
-    };
-    const ids = manifest.assets.map((asset) => asset.id);
-    for (const required of [
-      "key-art-01",
-      "sky-01",
-      "hills-01",
-      "grass-01",
-      "water-01",
-      "water-02",
-      "tree-01",
-      "tree-02",
-      "tree-03",
-      "bush-01",
-      "clump-01",
-      "clump-02",
-      "clump-03",
-      "stone-01",
-      "stone-02",
-      "stone-03-top",
-      "stone-03-side",
-      "stone-03-front",
-      "stone-03-back",
-    ]) {
-      expect(ids, `manifest 缺少 ${required}`).toContain(required);
-    }
-    for (const asset of manifest.assets) {
-      expect(asset.prompt, `${asset.id} prompt`).toBeTruthy();
-      expect(asset.model, `${asset.id} model`).toBeTruthy();
-      expect(asset.size, `${asset.id} size`).toBeTruthy();
-      await expect(access(new URL(`../assets/${asset.file}`, import.meta.url))).resolves.toBeUndefined();
-      if (asset.processedFile) {
-        await expect(access(new URL(`../assets/${asset.processedFile}`, import.meta.url))).resolves.toBeUndefined();
       }
     }
   });

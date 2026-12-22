@@ -7,12 +7,12 @@
 // 这个文件刻意不接 ply2d：后处理只作用在最终像素上，跟谁画的无关，原型只需要一张能看的画面。
 // 没有测试、没有错误处理、没有抽象，用完连页面一起丢。
 
-import tree1Url from "../../assets/processed/tree/tree-01.png";
-import tree2Url from "../../assets/processed/tree/tree-02.png";
-import bushUrl from "../../assets/processed/bush/bush-01.png";
-import clump1Url from "../../assets/processed/clump/clump-01.png";
-import clump3Url from "../../assets/processed/clump/clump-03.png";
-import stoneUrl from "../../assets/processed/stone/stone-01.png";
+import tree1Url from "../../assets/library/tree-01/sprite.png";
+import tree2Url from "../../assets/library/tree-02/sprite.png";
+import bushUrl from "../../assets/library/bush-01/sprite.png";
+import clump1Url from "../../assets/library/clump-01/sprite.png";
+import clump3Url from "../../assets/library/clump-03/sprite.png";
+import stoneUrl from "../../assets/library/stone-01/sprite.png";
 
 /** 一张 RGBA 像素图，坐标原点在左上角。 */
 interface Img {

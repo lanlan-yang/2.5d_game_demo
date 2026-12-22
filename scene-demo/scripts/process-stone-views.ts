@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { RgbaImage } from "ply2d";
 import { decodePng, encodePng } from "ply2d/importers/png";
 import {
@@ -11,6 +12,9 @@ import {
   type RgbColor,
 } from "../src/pixelate.ts";
 
+/** 包装脚本所在的 scene-demo/ 目录，默认输出目录相对它解析。 */
+const SCENE_DIR = fileURLToPath(new URL("..", import.meta.url));
+
 /** 2x2 四视图模型表里每个格子的视图角色，按阅读顺序排列。 */
 const VIEW_ORDER = ["top", "side", "front", "back"] as const;
 
@@ -19,7 +23,7 @@ type ViewName = (typeof VIEW_ORDER)[number];
 interface CliOptions {
   input: string;
   name: string;
-  outputDir: string;
+  outputDir?: string;
   width: number;
   depth: number;
   height: number;
@@ -87,8 +91,8 @@ function parseArgs(argv: string[]): CliOptions {
         throw new Error(`未知参数 ${arg}`);
     }
   }
-  if (!options.input || !options.name || !options.outputDir) {
-    throw new Error("必须提供 --input、--name 与 --output-dir");
+  if (!options.input || !options.name) {
+    throw new Error("必须提供 --input 与 --name");
   }
   if (!options.width || !options.depth || !options.height || !options.key) {
     throw new Error("必须提供 --size 与 --key");
@@ -136,7 +140,8 @@ async function main(): Promise<void> {
 
   const cellWidth = quantized.width / 2;
   const cellHeight = quantized.height / 2;
-  const outputDir = resolve(options.outputDir);
+  // 输出目录默认就是这件素材在素材库里的目录，文件名按约定固定为 <视图>.png。
+  const outputDir = options.outputDir ? resolve(options.outputDir) : resolve(SCENE_DIR, "assets", "library", options.name);
   await mkdir(outputDir, { recursive: true });
 
   for (let index = 0; index < VIEW_ORDER.length; index++) {
@@ -149,7 +154,7 @@ async function main(): Promise<void> {
     const cropped = cropToBounds(cell, bounds);
     const target = targetSizeFor(view, options);
     const processed = downsampleNearest(cropped, target.width, target.height);
-    const outputPath = resolve(outputDir, `${options.name}-${view}.png`);
+    const outputPath = resolve(outputDir, `${view}.png`);
     await writeFile(outputPath, await encodePng(processed));
     console.log(
       `${view}: 原图格子 ${cellWidth}x${cellHeight}，包围盒 ${cropped.width}x${cropped.height} ` +

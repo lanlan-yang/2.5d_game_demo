@@ -1,12 +1,18 @@
 {
-  "version": 1,
+  "version": 2,
   "keyArt": "key-art-01",
   "assets": [
     {
       "id": "key-art-01",
       "type": "key-art",
-      "file": "original/key-art/key-art-01.png",
       "status": "canonical",
+      "dir": "key-art-01",
+      "files": {
+        "source": "raw.png"
+      },
+      "migratedFrom": {
+        "source": "original/key-art/key-art-01.png"
+      },
       "prompt": "16-bit 像素风游戏场景整图，俯视 3/4 视角（略带俯角的斜俯视），清晨柔和光线与薄雾，整体柔和绿意色调。一条蜿蜒的小溪从画面左上流向右下，贯穿整个画面，水面有浅色像素高光；小溪两岸是青翠草地，点缀着白色、黄色、粉色的小野花；左侧有一棵枝叶茂密的大树和几丛灌木，右侧草坡开阔，散落几棵小树与灌木。像素颗粒清晰统一，复古 16-bit 游戏美术风格，无文字，无 UI，无角色，完整单屏场景。",
       "model": "doubao-seedream-5-0-flash",
       "size": "1920x1080",
@@ -17,8 +23,14 @@
     {
       "id": "key-art-02",
       "type": "key-art",
-      "file": "original/key-art/key-art-02.png",
       "status": "not-selected",
+      "dir": "key-art-02",
+      "files": {
+        "source": "raw.png"
+      },
+      "migratedFrom": {
+        "source": "original/key-art/key-art-02.png"
+      },
       "prompt": "16-bit 像素风游戏场景整图，俯视 3/4 视角（略带俯角的斜俯视），清晨日出后的柔和暖光与淡淡薄雾，主色调是清新的草绿与溪水蓝绿。一条 S 形蜿蜒小溪从画面上方中间一路曲折流向下边缘，贯穿整个画面，水面有浅色像素波光；小溪两岸是茂密草地和成片野花，点缀白色、黄色、淡粉色小花；小溪左右各有一棵高大茂盛的大树，远处草坡散落几丛灌木和小树，前景有石头与草丛。像素颗粒清晰统一，复古 16-bit 游戏美术风格，无文字，无 UI，无角色，完整单屏场景。",
       "model": "doubao-seedream-5-0-flash",
       "size": "1920x1080",
@@ -29,9 +41,17 @@
     {
       "id": "tree-01",
       "type": "single",
-      "file": "original/single/tree-01-raw.png",
-      "processedFile": "processed/tree/tree-01.png",
       "status": "canonical",
+      "dir": "tree-01",
+      "volumeSource": "sprite",
+      "files": {
+        "source": "raw.png",
+        "sprite": "sprite.png"
+      },
+      "migratedFrom": {
+        "source": "original/single/tree-01-raw.png",
+        "sprite": "processed/tree/tree-01.png"
+      },
       "prompt": "参考图1左侧那棵枝叶茂密的大树，单独画出这一棵完整的树：从树冠顶部到树干根部完整呈现，保持 16-bit 像素风、黄绿色树冠、深绿阴影和棕色树干造型。整棵树居中放在纯洋红色（#FF00FF）纯色背景上，背景完全均匀，无渐变、无纹理、无地面、无阴影、无其他物体。树冠与树干外轮廓清晰锐利，不要文字，不要 UI。",
       "model": "doubao-seedream-5-0-flash",
       "size": "1024x1024",
@@ -54,9 +74,17 @@
     {
       "id": "water-01",
       "type": "single",
-      "file": "original/single/water-01-raw.png",
-      "processedFile": "processed/water/water-01.png",
       "status": "canonical",
+      "dir": "water-01",
+      "volumeSource": "sprite",
+      "files": {
+        "source": "raw.png",
+        "sprite": "sprite.png"
+      },
+      "migratedFrom": {
+        "source": "original/single/water-01-raw.png",
+        "sprite": "processed/water/water-01.png"
+      },
       "prompt": "参考图1中的那条小溪，单独画出这段溪水的水面：一条从画面左侧蜿蜒延伸到右侧的横向溪流带，水面是清澈的蓝绿色与青绿色，边缘清晰锐利，水面分布浅青白色像素高光和深蓝绿色水纹。水纹从左到右排列，这一帧为相位 A：浅色波光条纹集中在靠左的位置。溪水横向完整呈现在画面中，上下左右都留出纯洋红色（#FF00FF）背景，背景完全均匀，无渐变、无纹理、无河岸草地、无石头、无地面、无阴影、无其他物体。16-bit 像素风格，与参考图水面风格一致，不要文字，不要 UI。",
       "model": "doubao-seedream-5-0-flash",
       "size": "1024x1024",
@@ -87,9 +115,17 @@
     {
       "id": "water-02",
       "type": "single",
-      "file": "original/single/water-02-raw.png",
-      "processedFile": "processed/water/water-02.png",
       "status": "canonical",
+      "dir": "water-02",
+      "volumeSource": "sprite",
+      "files": {
+        "source": "raw.png",
+        "sprite": "sprite.png"
+      },
+      "migratedFrom": {
+        "source": "original/single/water-02-raw.png",
+        "sprite": "processed/water/water-02.png"
+      },
       "prompt": "图1是整体风格参考，图2是溪水单件的上一帧。请在保持与图2完全相同的溪水轮廓、形状、位置、大小、配色和纯洋红色（#FF00FF）背景的前提下，只把水面上的浅色波光点和水纹条纹整体向右平移约半个波纹间隔，作为流动动画的下一帧（相位 B）：轮廓边缘完全不动，只有水面内部的波纹位置改变。16-bit 像素风格，与图2一致，背景纯洋红色完全均匀，无渐变、无纹理、无河岸、无石头、无阴影、无其他物体，不要文字，不要 UI。",
       "model": "doubao-seedream-5-0-flash",
       "size": "1024x1024",
@@ -120,9 +156,17 @@
     {
       "id": "sky-01",
       "type": "single",
-      "file": "original/single/sky-01-raw.png",
-      "processedFile": "processed/sky/sky-01.png",
       "status": "canonical",
+      "dir": "sky-01",
+      "volumeSource": "sprite",
+      "files": {
+        "source": "raw.png",
+        "sprite": "sprite.png"
+      },
+      "migratedFrom": {
+        "source": "original/single/sky-01-raw.png",
+        "sprite": "processed/sky/sky-01.png"
+      },
       "prompt": "参考图1的清晨柔和色调与16-bit像素美术风格。单独画一整张天空背景层：画面顶部是柔和的浅青蓝色，向下渐变成地平线附近的暖白与淡黄晨雾，点缀少量很淡的白色、淡粉色薄云；画面整体干净、像素颗粒清晰统一，俯视3/4视角场景的天空背景层。整张图只有天空，不要地面、不要山丘、不要草地、不要树木、不要小溪、不要太阳、不要建筑、不要文字、不要UI。填满整个画面，不需要透明背景。",
       "model": "doubao-seedream-5-0-flash",
       "size": "1920x1080",
@@ -143,9 +187,17 @@
     {
       "id": "hills-01",
       "type": "single",
-      "file": "original/single/hills-01-raw.png",
-      "processedFile": "processed/hills/hills-01.png",
       "status": "canonical",
+      "dir": "hills-01",
+      "volumeSource": "sprite",
+      "files": {
+        "source": "raw.png",
+        "sprite": "sprite.png"
+      },
+      "migratedFrom": {
+        "source": "original/single/hills-01-raw.png",
+        "sprite": "processed/hills/hills-01.png"
+      },
       "prompt": "参考图1的清晨柔和色调、16-bit像素美术风格与远处山坡造型。单独画一条横向铺满画面的远景山丘带：柔和的青绿色、蓝绿色远山与草坡剪影，山坡上有朦胧的深绿色远树丛和淡淡薄雾，轮廓清晰简洁、层次分明。山丘带位于画面下方，山脊线以上全部是纯洋红色（#FF00FF）纯色背景，背景完全均匀，无渐变、无纹理、无天空、无太阳、无近景草地、无小溪、无树、无石头、无阴影、无文字、无UI。山丘带左右延伸到画面边缘。",
       "model": "doubao-seedream-5-0-flash",
       "size": "1920x1080",
@@ -168,9 +220,17 @@
     {
       "id": "grass-01",
       "type": "single",
-      "file": "original/single/grass-01-raw.png",
-      "processedFile": "processed/grass/grass-01.png",
       "status": "canonical",
+      "dir": "grass-01",
+      "volumeSource": "sprite",
+      "files": {
+        "source": "raw.png",
+        "sprite": "sprite.png"
+      },
+      "migratedFrom": {
+        "source": "original/single/grass-01-raw.png",
+        "sprite": "processed/grass/grass-01.png"
+      },
       "prompt": "参考图1的近景草地风格与清晨柔和绿意色调。单独画一整块横向铺满画面的草地地面：略高俯视3/4视角下的一片青翠草地，草地占据画面下方约三分之二（草坡上边缘位于画面高度约三分之一处），草色由亮黄绿到深绿有柔和明暗层次，点缀少量白色、黄色、粉色小野花和细小草叶纹理，草地整体平坦连续。草地上边缘是自然起伏的草坡轮廓线；草坡线以上全部是纯洋红色（#FF00FF）纯色背景，背景完全均匀，无渐变、无纹理、无天空、无山丘、无小溪、无树木、无石头、无阴影、无文字、无UI。草地左右延伸到画面边缘并铺满画面底部。",
       "model": "doubao-seedream-5-0-flash",
       "size": "1920x1080",
@@ -193,9 +253,17 @@
     {
       "id": "tree-02",
       "type": "single",
-      "file": "original/single/tree-02-raw.png",
-      "processedFile": "processed/tree/tree-02.png",
       "status": "canonical",
+      "dir": "tree-02",
+      "volumeSource": "sprite",
+      "files": {
+        "source": "raw.png",
+        "sprite": "sprite.png"
+      },
+      "migratedFrom": {
+        "source": "original/single/tree-02-raw.png",
+        "sprite": "processed/tree/tree-02.png"
+      },
       "prompt": "参考图1右侧草坡上那棵圆冠大树，单独画出这一棵完整的树：从树冠顶部到树干根部完整呈现，保持16-bit像素风、明亮黄绿色树冠、深绿色阴影和棕色树干造型。整棵树居中放在纯洋红色（#FF00FF）纯色背景上，背景完全均匀，无渐变、无纹理、无地面、无阴影、无其他物体。树冠与树干外轮廓清晰锐利，不要文字，不要UI。",
       "model": "doubao-seedream-5-0-flash",
       "size": "1024x1024",
@@ -218,9 +286,17 @@
     {
       "id": "tree-03",
       "type": "single",
-      "file": "original/single/tree-03-raw.png",
-      "processedFile": "processed/tree/tree-03.png",
       "status": "canonical",
+      "dir": "tree-03",
+      "volumeSource": "sprite",
+      "files": {
+        "source": "raw.png",
+        "sprite": "sprite.png"
+      },
+      "migratedFrom": {
+        "source": "original/single/tree-03-raw.png",
+        "sprite": "processed/tree/tree-03.png"
+      },
       "prompt": "参考图1右侧那棵深绿色圆锥形高树，单独画出这一棵完整的树：从树尖到树干根部完整呈现，保持16-bit像素风、深绿色层叠叶丛树冠和棕色树干造型。整棵树居中放在纯洋红色（#FF00FF）纯色背景上，背景完全均匀，无渐变、无纹理、无地面、无阴影、无其他物体。轮廓清晰锐利，不要文字，不要UI。",
       "model": "doubao-seedream-5-0-flash",
       "size": "1024x1024",
@@ -243,9 +319,17 @@
     {
       "id": "bush-01",
       "type": "single",
-      "file": "original/single/bush-01-raw.png",
-      "processedFile": "processed/bush/bush-01.png",
       "status": "canonical",
+      "dir": "bush-01",
+      "volumeSource": "sprite",
+      "files": {
+        "source": "raw.png",
+        "sprite": "sprite.png"
+      },
+      "migratedFrom": {
+        "source": "original/single/bush-01-raw.png",
+        "sprite": "processed/bush/bush-01.png"
+      },
       "prompt": "参考图1草坡和小溪岸边的小灌木丛，单独画一丛完整的灌木：圆润茂密的黄绿色与深绿色叶丛，点缀少量浅色小叶片，16-bit像素风，与参考图植被风格一致。灌木居中放在纯洋红色（#FF00FF）纯色背景上，背景完全均匀，无渐变、无纹理、无地面、无阴影、无其他物体、无树干。轮廓清晰锐利，不要文字，不要UI。",
       "model": "doubao-seedream-5-0-flash",
       "size": "1024x1024",
@@ -268,9 +352,17 @@
     {
       "id": "clump-01",
       "type": "single",
-      "file": "original/single/clump-01-raw.png",
-      "processedFile": "processed/clump/clump-01.png",
       "status": "canonical",
+      "dir": "clump-01",
+      "volumeSource": "sprite",
+      "files": {
+        "source": "raw.png",
+        "sprite": "sprite.png"
+      },
+      "migratedFrom": {
+        "source": "original/single/clump-01-raw.png",
+        "sprite": "processed/clump/clump-01.png"
+      },
       "prompt": "参考图1草地上的白色小野花草丛，单独画一簇完整的花草丛：一丛青绿色草叶上开着几朵白色小花（花心淡黄），16-bit像素风，与参考图花草风格一致。花草丛居中放在纯洋红色（#FF00FF）纯色背景上，背景完全均匀，无渐变、无纹理、无地面、无阴影、无其他物体。轮廓清晰锐利，不要文字，不要UI。",
       "model": "doubao-seedream-5-0-flash",
       "size": "1024x1024",
@@ -293,9 +385,17 @@
     {
       "id": "clump-02",
       "type": "single",
-      "file": "original/single/clump-02-raw.png",
-      "processedFile": "processed/clump/clump-02.png",
       "status": "canonical",
+      "dir": "clump-02",
+      "volumeSource": "sprite",
+      "files": {
+        "source": "raw.png",
+        "sprite": "sprite.png"
+      },
+      "migratedFrom": {
+        "source": "original/single/clump-02-raw.png",
+        "sprite": "processed/clump/clump-02.png"
+      },
       "prompt": "参考图1草地上的黄色小野花草丛，单独画一簇完整的花草丛：一丛青绿色草叶上开着几朵明黄色小花（花心橙黄），16-bit像素风，与参考图花草风格一致。花草丛居中放在纯洋红色（#FF00FF）纯色背景上，背景完全均匀，无渐变、无纹理、无地面、无阴影、无其他物体。轮廓清晰锐利，不要文字，不要UI。",
       "model": "doubao-seedream-5-0-flash",
       "size": "1024x1024",
@@ -318,9 +418,17 @@
     {
       "id": "clump-03",
       "type": "single",
-      "file": "original/single/clump-03-raw.png",
-      "processedFile": "processed/clump/clump-03.png",
       "status": "canonical",
+      "dir": "clump-03",
+      "volumeSource": "sprite",
+      "files": {
+        "source": "raw.png",
+        "sprite": "sprite.png"
+      },
+      "migratedFrom": {
+        "source": "original/single/clump-03-raw.png",
+        "sprite": "processed/clump/clump-03.png"
+      },
       "prompt": "参考图1草地上的粉色小野花草丛，单独画一簇完整的花草丛：一丛青绿色草叶上开着几朵淡粉色小花（花心浅黄），16-bit像素风，与参考图花草风格一致。花草丛居中放在纯洋红色（#FF00FF）纯色背景上，背景完全均匀，无渐变、无纹理、无地面、无阴影、无其他物体。轮廓清晰锐利，不要文字，不要UI。",
       "model": "doubao-seedream-5-0-flash",
       "size": "1024x1024",
@@ -343,9 +451,17 @@
     {
       "id": "stone-01",
       "type": "single",
-      "file": "original/single/stone-01-raw.png",
-      "processedFile": "processed/stone/stone-01.png",
       "status": "canonical",
+      "dir": "stone-01",
+      "volumeSource": "sprite",
+      "files": {
+        "source": "raw.png",
+        "sprite": "sprite.png"
+      },
+      "migratedFrom": {
+        "source": "original/single/stone-01-raw.png",
+        "sprite": "processed/stone/stone-01.png"
+      },
       "prompt": "参考图1溪水岸边的石头，单独画一块完整的石头：圆润的灰褐色石头，表面有浅灰高光和深灰阴影，顶部带少量青苔，16-bit像素风，与参考图石头风格一致。石头居中放在纯洋红色（#FF00FF）纯色背景上，背景完全均匀，无渐变、无纹理、无地面、无阴影、无其他物体。轮廓清晰锐利，不要文字，不要UI。",
       "model": "doubao-seedream-5-0-flash",
       "size": "1024x1024",
@@ -368,9 +484,17 @@
     {
       "id": "stone-02",
       "type": "single",
-      "file": "original/single/stone-02-raw.png",
-      "processedFile": "processed/stone/stone-02.png",
       "status": "canonical",
+      "dir": "stone-02",
+      "volumeSource": "sprite",
+      "files": {
+        "source": "raw.png",
+        "sprite": "sprite.png"
+      },
+      "migratedFrom": {
+        "source": "original/single/stone-02-raw.png",
+        "sprite": "processed/stone/stone-02.png"
+      },
       "prompt": "参考图1溪水岸边的石头，单独画另一块完整的石头：偏扁平的青灰色石头，表面有浅灰蓝高光和深灰阴影，顶部带少量绿色青苔，16-bit像素风，与参考图石头风格一致。石头居中放在纯洋红色（#FF00FF）纯色背景上，背景完全均匀，无渐变、无纹理、无地面、无阴影、无其他物体。轮廓清晰锐利，不要文字，不要UI。",
       "model": "doubao-seedream-5-0-flash",
       "size": "1024x1024",
@@ -391,12 +515,30 @@
       "generatedAt": "2026-12-22"
     },
     {
-      "id": "stone-03-top",
+      "id": "stone-03",
       "type": "four-view",
-      "view": "top",
-      "file": "original/single/stone-03-views-raw.png",
-      "processedFile": "processed/stone/stone-03-top.png",
       "status": "experiment",
+      "dir": "stone-03",
+      "volumeSource": "four-view",
+      "files": {
+        "source": "views-raw.png",
+        "top": "top.png",
+        "side": "side.png",
+        "front": "front.png",
+        "back": "back.png",
+        "slices": "slices.png",
+        "check": "check.png",
+        "notes": "notes.md"
+      },
+      "migratedFrom": {
+        "source": "original/single/stone-03-views-raw.png",
+        "top": "processed/stone/stone-03-top.png",
+        "side": "processed/stone/stone-03-side.png",
+        "front": "processed/stone/stone-03-front.png",
+        "back": "processed/stone/stone-03-back.png",
+        "slices": "checks/stone-03/slices.png",
+        "check": "checks/stone-03/check.png"
+      },
       "prompt": "16-bit 像素风单个石头的正交四视图模型表（orthographic model sheet），2x2 网格排布：左上为 TOP 俯视图（从正上方看，石头前端朝下），右上为 SIDE 侧视图（前端朝左），左下为 FRONT 正视图，右下为 BACK 后视图。同一块石头：圆润偏扁的青灰色石头，表面有浅灰蓝像素高光、深灰阴影和几块绿色青苔，3 到 4 档色阶，1 像素深色描边，轮廓清晰锐利。四个视图严格正交投影，没有透视、没有倾斜、没有 3/4 角度，四个视图比例和尺寸完全一致，各自居中放在自己的网格单元里，视图之间留出明显空隙。背景是完全均匀的纯洋红色（#FF00FF），无渐变、无纹理、无地面、无投影、无其他物体、无文字、无标签、无 UI、无网格线，抗锯齿关闭。",
       "model": "doubao-seedream-5-0-flash",
       "size": "1024x1024",
@@ -405,106 +547,138 @@
       "processing": {
         "script": "scripts/process-stone-views.ts",
         "grid": "2x2",
-        "view": "top",
         "keyColor": "#FF00FF",
         "keyTolerance": 48,
         "cropToOpaque": true,
         "downsample": "nearest",
         "maxColors": 32,
         "sharedPalette": true,
-        "targetWidth": 30,
-        "targetHeight": 20,
-        "outputWidth": 30,
-        "outputHeight": 20
+        "voxelSize": "30x20x11",
+        "outputSizes": {
+          "top": "30x20",
+          "side": "20x11",
+          "front": "30x11",
+          "back": "30x11"
+        }
       },
       "generatedAt": "2026-12-22"
     },
     {
-      "id": "stone-03-side",
-      "type": "four-view",
-      "view": "side",
-      "file": "original/single/stone-03-views-raw.png",
-      "processedFile": "processed/stone/stone-03-side.png",
-      "status": "experiment",
-      "prompt": "16-bit 像素风单个石头的正交四视图模型表（orthographic model sheet），2x2 网格排布：左上为 TOP 俯视图（从正上方看，石头前端朝下），右上为 SIDE 侧视图（前端朝左），左下为 FRONT 正视图，右下为 BACK 后视图。同一块石头：圆润偏扁的青灰色石头，表面有浅灰蓝像素高光、深灰阴影和几块绿色青苔，3 到 4 档色阶，1 像素深色描边，轮廓清晰锐利。四个视图严格正交投影，没有透视、没有倾斜、没有 3/4 角度，四个视图比例和尺寸完全一致，各自居中放在自己的网格单元里，视图之间留出明显空隙。背景是完全均匀的纯洋红色（#FF00FF），无渐变、无纹理、无地面、无投影、无其他物体、无文字、无标签、无 UI、无网格线，抗锯齿关闭。",
-      "model": "doubao-seedream-5-0-flash",
-      "size": "1024x1024",
-      "format": "png",
-      "source": "text-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), 1 request, prompt optimize off, watermark off; 2x2 model sheet split into four quadrants and keyed from solid #FF00FF background (tolerance 48) to transparent",
-      "processing": {
-        "script": "scripts/process-stone-views.ts",
-        "grid": "2x2",
-        "view": "side",
-        "keyColor": "#FF00FF",
-        "keyTolerance": 48,
-        "cropToOpaque": true,
-        "downsample": "nearest",
-        "maxColors": 32,
-        "sharedPalette": true,
-        "targetWidth": 20,
-        "targetHeight": 11,
-        "outputWidth": 20,
-        "outputHeight": 11
-      },
-      "generatedAt": "2026-12-22"
+      "id": "house-01",
+      "type": "single",
+      "status": "planned",
+      "dir": "house-01",
+      "volumeSource": "sprite",
+      "targetSize": "80x72",
+      "files": {}
     },
     {
-      "id": "stone-03-front",
-      "type": "four-view",
-      "view": "front",
-      "file": "original/single/stone-03-views-raw.png",
-      "processedFile": "processed/stone/stone-03-front.png",
-      "status": "experiment",
-      "prompt": "16-bit 像素风单个石头的正交四视图模型表（orthographic model sheet），2x2 网格排布：左上为 TOP 俯视图（从正上方看，石头前端朝下），右上为 SIDE 侧视图（前端朝左），左下为 FRONT 正视图，右下为 BACK 后视图。同一块石头：圆润偏扁的青灰色石头，表面有浅灰蓝像素高光、深灰阴影和几块绿色青苔，3 到 4 档色阶，1 像素深色描边，轮廓清晰锐利。四个视图严格正交投影，没有透视、没有倾斜、没有 3/4 角度，四个视图比例和尺寸完全一致，各自居中放在自己的网格单元里，视图之间留出明显空隙。背景是完全均匀的纯洋红色（#FF00FF），无渐变、无纹理、无地面、无投影、无其他物体、无文字、无标签、无 UI、无网格线，抗锯齿关闭。",
-      "model": "doubao-seedream-5-0-flash",
-      "size": "1024x1024",
-      "format": "png",
-      "source": "text-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), 1 request, prompt optimize off, watermark off; 2x2 model sheet split into four quadrants and keyed from solid #FF00FF background (tolerance 48) to transparent",
-      "processing": {
-        "script": "scripts/process-stone-views.ts",
-        "grid": "2x2",
-        "view": "front",
-        "keyColor": "#FF00FF",
-        "keyTolerance": 48,
-        "cropToOpaque": true,
-        "downsample": "nearest",
-        "maxColors": 32,
-        "sharedPalette": true,
-        "targetWidth": 30,
-        "targetHeight": 11,
-        "outputWidth": 30,
-        "outputHeight": 11
-      },
-      "generatedAt": "2026-12-22"
+      "id": "house-02",
+      "type": "single",
+      "status": "planned",
+      "dir": "house-02",
+      "volumeSource": "sprite",
+      "targetSize": "64x64",
+      "files": {}
     },
     {
-      "id": "stone-03-back",
-      "type": "four-view",
-      "view": "back",
-      "file": "original/single/stone-03-views-raw.png",
-      "processedFile": "processed/stone/stone-03-back.png",
-      "status": "experiment",
-      "prompt": "16-bit 像素风单个石头的正交四视图模型表（orthographic model sheet），2x2 网格排布：左上为 TOP 俯视图（从正上方看，石头前端朝下），右上为 SIDE 侧视图（前端朝左），左下为 FRONT 正视图，右下为 BACK 后视图。同一块石头：圆润偏扁的青灰色石头，表面有浅灰蓝像素高光、深灰阴影和几块绿色青苔，3 到 4 档色阶，1 像素深色描边，轮廓清晰锐利。四个视图严格正交投影，没有透视、没有倾斜、没有 3/4 角度，四个视图比例和尺寸完全一致，各自居中放在自己的网格单元里，视图之间留出明显空隙。背景是完全均匀的纯洋红色（#FF00FF），无渐变、无纹理、无地面、无投影、无其他物体、无文字、无标签、无 UI、无网格线，抗锯齿关闭。",
-      "model": "doubao-seedream-5-0-flash",
-      "size": "1024x1024",
-      "format": "png",
-      "source": "text-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), 1 request, prompt optimize off, watermark off; 2x2 model sheet split into four quadrants and keyed from solid #FF00FF background (tolerance 48) to transparent",
-      "processing": {
-        "script": "scripts/process-stone-views.ts",
-        "grid": "2x2",
-        "view": "back",
-        "keyColor": "#FF00FF",
-        "keyTolerance": 48,
-        "cropToOpaque": true,
-        "downsample": "nearest",
-        "maxColors": 32,
-        "sharedPalette": true,
-        "targetWidth": 30,
-        "targetHeight": 11,
-        "outputWidth": 30,
-        "outputHeight": 11
-      },
-      "generatedAt": "2026-12-22"
+      "id": "torii-01",
+      "type": "single",
+      "status": "planned",
+      "dir": "torii-01",
+      "volumeSource": "sprite",
+      "targetSize": "48x40",
+      "files": {}
+    },
+    {
+      "id": "sakura-01",
+      "type": "single",
+      "status": "planned",
+      "dir": "sakura-01",
+      "volumeSource": "sprite",
+      "targetSize": "48x64",
+      "files": {}
+    },
+    {
+      "id": "maple-01",
+      "type": "single",
+      "status": "planned",
+      "dir": "maple-01",
+      "volumeSource": "sprite",
+      "targetSize": "48x64",
+      "files": {}
+    },
+    {
+      "id": "tree-04",
+      "type": "single",
+      "status": "planned",
+      "dir": "tree-04",
+      "volumeSource": "sprite",
+      "targetSize": "40x56",
+      "files": {}
+    },
+    {
+      "id": "bush-02",
+      "type": "single",
+      "status": "planned",
+      "dir": "bush-02",
+      "volumeSource": "sprite",
+      "targetSize": "24x20",
+      "files": {}
+    },
+    {
+      "id": "well-01",
+      "type": "single",
+      "status": "planned",
+      "dir": "well-01",
+      "volumeSource": "sprite",
+      "targetSize": "24x24",
+      "files": {}
+    },
+    {
+      "id": "lantern-01",
+      "type": "single",
+      "status": "planned",
+      "dir": "lantern-01",
+      "volumeSource": "sprite",
+      "targetSize": "16x24",
+      "files": {}
+    },
+    {
+      "id": "bridge-01",
+      "type": "single",
+      "status": "planned",
+      "dir": "bridge-01",
+      "volumeSource": "sprite",
+      "targetSize": "48x16",
+      "files": {}
+    },
+    {
+      "id": "fence-01",
+      "type": "single",
+      "status": "planned",
+      "dir": "fence-01",
+      "volumeSource": "sprite",
+      "targetSize": "16x16",
+      "files": {}
+    },
+    {
+      "id": "stone-04",
+      "type": "single",
+      "status": "planned",
+      "dir": "stone-04",
+      "volumeSource": "sprite",
+      "targetSize": "16x12",
+      "files": {}
+    },
+    {
+      "id": "flower-01",
+      "type": "single",
+      "status": "planned",
+      "dir": "flower-01",
+      "volumeSource": "sprite",
+      "targetSize": "16x16",
+      "files": {}
     }
   ]
 }
