@@ -70,7 +70,8 @@ npm run bake:ground
 ```
 
 - 溪流、主街、广场、土路、桥位的坐标写在 `src/town/ground-layout.ts`，单位是地图像素，08 票的排版直接引用同一份常量；木桥 `BRIDGE` 是 48×16 的桥面，横跨 2.5 格宽的溪流，桥头对准东岸广场下来的土路。
-- 画法常量与调色板集中在 `src/town/ground-paint.ts`：草地 7 档绿 + 小花 4 色 + 溪水 6 色 + 岸线 4 色 + 碎石 2 色，加上 `ground-bake.ts` 里的石板 4 色与土路 3 色，整图约 30 色，上限 64。草地、水面与土路的色调是从定稿整图 `key-art-03` 的同色系里按亮度分位抽出来的（来源记在 manifest 的 `processing.toneSource` 与 `assets/library/key-art-03/notes.md`），改色板就得重跑 `npm run bake:ground` 并把四帧一起提交。所有随机都走 `src/town/noise.ts` 的坐标哈希，不碰 `Math.random`，同一份参数重跑逐像素一致。
+- 画法常量与调色板集中在 `src/town/ground-paint.ts`：草地 7 档绿 + 小花 4 色 + 溪水 6 色 + 岸线 4 色 + 碎石 2 色，加上 `ground-bake.ts` 里的街面 6 色与土路 3 色，整图 32 色，上限 64。草地、水面、街面与土路的色调都是从定稿整图 `key-art-03` 的同色系里按亮度分位抽出来的（来源记在 manifest 的 `processing.toneSource` 与 `assets/library/key-art-03/notes.md`），改色板就得重跑 `npm run bake:ground` 并把四帧一起提交。所有随机都走 `src/town/noise.ts` 的坐标哈希，不碰 `Math.random`，同一份参数重跑逐像素一致。
+- 主街与广场是鹅卵石铺装：行距 12、石宽 12/16/20 混排（步距 = 宽 + 1，石缝恒 1 px），12 排一个循环的相位错开，形状用手绘的 6 个 11 行模板盖章（顶高光、石身、底暗边，四角各剪 1–2 px），外圈留 1 px 缝色、里圈压一条整石板路缘。画法依据见 [docs/research/cobblestone-street.md](./docs/research/cobblestone-street.md)——别再回去用椭圆阈值或距离场定义缝宽，那两种做法保证不了缝宽恒定，交界处会叠成暗斑或粘连。
 - 水面的波光是沿流向的短笔（4–8 像素一段、断口不等长），每帧整体推进「段长 / 帧数」= 3.5 像素，四帧走完一段就无缝循环；岸线内缘只向内收，桥面永远盖得住水面。
 - `tests/ground-bake.test.ts` 会比对两次烘焙结果与库里提交的四帧，并断言「水面之外逐像素不变、水面之内确实在动」；改画法或布局常量后记得重跑 `npm run bake:ground`。
 - 命令行只收一个目录参数；帧数、帧间隔、调色板是地面专用参数，写在 `src/town/ground-bake.ts`、`src/town/ground-paint.ts` 与 `src/town/constants.ts` 的常量里，不开放成命令行开关。为什么地面最终改成全程序化，见 [docs/adr/0004-procedural-ground.md](./docs/adr/0004-procedural-ground.md)。
@@ -157,7 +158,7 @@ scene-demo/
 │   │   ├── ground-layout.ts    地面排版坐标：溪流、主街、广场、土路、桥位
 │   │   ├── ground-paint.ts     程序化作画：草地笔触、溪流波光、岸线碎石
 │   │   ├── noise.ts            确定性哈希与平滑噪声，程序化作画的随机来源
-│   │   ├── ground-bake.ts      地面烘焙：铺草地、画路与石板、叠四帧水面
+│   │   ├── ground-bake.ts      地面烘焙：铺草地、画土路与鹅卵石街面、叠四帧水面
 │   │   ├── scene.ts            俯视小镇骨架：createScene、地面裁切、每帧合成
 │   │   └── main.ts             俯视小镇浏览器入口：加载四帧地面、显示放大、水面切帧
 │   ├── pixelate.ts             像素化纯函数：抠图、最近邻与区域平均缩放、调色板量化
@@ -178,4 +179,4 @@ scene-demo/
 └── tests/                      像素化、场景合成、素材库、页面快照、闸门命令行测试
 ```
 
-更多背景：术语统一见根目录 [GLOSSARY.md](./GLOSSARY.md)，渲染路线取舍见 [docs/adr/0001-single-layer-sprites-with-one-stacking-experiment.md](./docs/adr/0001-single-layer-sprites-with-one-stacking-experiment.md)，四视图堆叠闸门的定位与产物约定见 [docs/adr/0002-four-view-sprite-stacking-gate.md](./docs/adr/0002-four-view-sprite-stacking-gate.md)。
+更多背景：术语统一见根目录 [GLOSSARY.md](./GLOSSARY.md)，渲染路线取舍见 [docs/adr/0001-single-layer-sprites-with-one-stacking-experiment.md](./docs/adr/0001-single-layer-sprites-with-one-stacking-experiment.md)，四视图堆叠闸门的定位与产物约定见 [docs/adr/0002-four-view-sprite-stacking-gate.md](./docs/adr/0002-four-view-sprite-stacking-gate.md)，鹅卵石街面的画法与工程取舍（含踩过的坑）见 [docs/research/cobblestone-street.md](./docs/research/cobblestone-street.md)。

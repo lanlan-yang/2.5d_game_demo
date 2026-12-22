@@ -27,17 +27,111 @@ export const GROUND_MAX_COLORS = 64;
 /** 水面动画帧数。 */
 export const GROUND_FRAME_COUNT = 4;
 
-/** 石板一格的宽高：主街与广场共用同一套错缝，铺装连成一片。 */
-const STONE_SLAB_WIDTH = 18;
-const STONE_SLAB_HEIGHT = 10;
+/**
+ * 鹅卵石排布：行距 12（石高 11 + 1 px 缝），石宽 12/16/20 混排（步距 = 宽 + 1，缝宽由构造保证）。
+ * 48 / 12 = 4 排、144 / 12 = 12 排，主街与广场都按 12 px 行网格排，接缝能对上。
+ */
+const COBBLE_ROW_PITCH = 12;
+const COBBLE_HEIGHT = 11;
+/** 三档宽度按 3:5:2 混排，宽窄不同才看不出「列」。 */
+const COBBLE_WIDTHS = [12, 16, 20] as const;
+/** 十二排一个循环的起始相位：相邻排相位必不相同，接缝以 T 形为主，横向找不到 12 px 以外的周期。 */
+const COBBLE_PHASES = [0, 7, 3, 10, 5, 1, 8, 4, 11, 6, 2, 9] as const;
 
-/** 石板沟缝、深、中、亮四档。 */
+/** 街面六档：缝、底暗边、石身主色、石身变体、顶高光、亮帽。取值按整图 key-art-03 街面亮度分位抽。 */
 const STONE_COLORS: RgbColor[] = [
-  { r: 108, g: 106, b: 100 },
-  { r: 128, g: 126, b: 120 },
-  { r: 150, g: 148, b: 140 },
-  { r: 170, g: 168, b: 158 },
+  { r: 113, g: 93, b: 70 },
+  { r: 124, g: 100, b: 80 },
+  { r: 140, g: 117, b: 104 },
+  { r: 155, g: 136, b: 120 },
+  { r: 173, g: 149, b: 116 },
+  { r: 178, g: 158, b: 137 },
 ];
+
+/**
+ * 手绘石头模板：`.` 是缝（留空，不给石头描边），`h` 顶高光、`b` 石身、`s` 底暗边。
+ * 每种宽度两版，第二版缺右下角；四角只各剪 1–2 px，剪多了接缝会连成暗斑。
+ */
+const COBBLE_TEMPLATES = [
+  [
+    "..hhhhhhhh..",
+    ".hhhhhhhhhh.",
+    "bbbbbbbbbbbb",
+    "bbbbbbbbbbbb",
+    "bbbbbbbbbbbb",
+    "bbbbbbbbbbbb",
+    "bbbbbbbbbbbb",
+    "bbbbbbbbbbbb",
+    "bbbbbbbbbbbb",
+    "bbbbbbbbbbbb",
+    ".ssssssssss.",
+  ],
+  [
+    "..hhhhhhhh..",
+    ".hhhhhhhhhh.",
+    "bbbbbbbbbbbb",
+    "bbbbbbbbbbbb",
+    "bbbbbbbbbbbb",
+    "bbbbbbbbbbbb",
+    "bbbbbbbbbbbb",
+    "bbbbbbbbbbbb",
+    "bbbbbbbbbbbb",
+    "bbbbbbbbbb..",
+    "..ssssssss..",
+  ],
+  [
+    "..hhhhhhhhhhhh..",
+    ".hhhhhhhhhhhhhh.",
+    "bbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbb",
+    ".ssssssssssssss.",
+  ],
+  [
+    "..hhhhhhhhhhhh..",
+    ".hhhhhhhhhhhhhh.",
+    "bbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbb..",
+    "..ssssssssssss..",
+  ],
+  [
+    "..hhhhhhhhhhhhhhhh..",
+    ".hhhhhhhhhhhhhhhhhh.",
+    "bbbbbbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbbbbbb",
+    ".ssssssssssssssssss.",
+  ],
+  [
+    "..hhhhhhhhhhhhhhhh..",
+    ".hhhhhhhhhhhhhhhhhh.",
+    "bbbbbbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbbbbbb",
+    "bbbbbbbbbbbbbbbbbb..",
+    "..ssssssssssssssss..",
+  ],
+] as const;
 
 /** 土路：踩实的深色、常用色、干土亮色。取值按整图 key-art-03 的土路亮度分位抽。 */
 const DIRT_COLORS: RgbColor[] = [
@@ -77,9 +171,52 @@ function drawDirtStroke(image: RgbaImage, stroke: GroundStroke): void {
 }
 
 /**
- * 画一整片石板铺装：错缝铺 18×10 的石板，沟缝与铺装外缘用暗色，单块石板在中间两档里轻微跳色。
- * 主街与广场按并集处理，共用一套错缝与一条外缘，交界处不会多出一条假路缘。
- * 石板网格按地图像素绝对坐标排，两块矩形拼接时纹路对得上。
+ * 盖一颗鹅卵石：按宽度挑模板（每种宽度两版，缺角版随机出现），逐像素落色，模板里的 `.` 留空当缝。
+ * 石身二选一、顶高光一档、约一成石头换亮帽，另有约 3% 的石头带一道裂缝，避免整条街一个样。
+ */
+function stampStone(
+  image: RgbaImage,
+  isStone: (x: number, y: number) => boolean,
+  x0: number,
+  y0: number,
+  row: number,
+  column: number,
+  width: number,
+): void {
+  const base = width === 12 ? 0 : width === 16 ? 2 : 4;
+  const variant = hash2(row, column, 12) < 0.5 ? 0 : 1;
+  const template = COBBLE_TEMPLATES[base + variant];
+  const mirror = hash2(row, column, 15) < 0.5;
+  const bodyTone = hash2(row, column, 13) < 0.55 ? 2 : 3;
+  // 约三成石头不放顶高光，直接把顶行并进石身，免得整条街横着一条条亮带。
+  const highlightTone =
+    hash2(row, column, 14) < 0.12 ? 5 : hash2(row, column, 18) < 0.35 ? bodyTone : 4;
+  for (let ty = 0; ty < template.length; ty++) {
+    const line = template[ty];
+    for (let tx = 0; tx < line.length; tx++) {
+      const symbol = line[mirror ? line.length - 1 - tx : tx];
+      if (symbol === ".") continue;
+      const x = x0 + tx;
+      const y = y0 + ty;
+      if (!isStone(x, y)) continue;
+      const tone = symbol === "h" ? highlightTone : symbol === "s" ? 1 : bodyTone;
+      setPixel(image, x, y, STONE_COLORS[tone]);
+    }
+  }
+  if (hash2(row, column, 16) < 0.03) {
+    const crackX = x0 + 2 + Math.floor(hash2(row, column, 17) * (width - 4));
+    for (let ty = 1; ty < COBBLE_HEIGHT - 1; ty++) {
+      if (!isStone(crackX, y0 + ty)) continue;
+      setPixel(image, crackX, y0 + ty, STONE_COLORS[0]);
+    }
+  }
+}
+
+/**
+ * 画一整片鹅卵石铺装：代码排错缝石排，形状用手绘模板盖章，颜色只走 STONE_COLORS 一张表。
+ * 步距 = 石宽 + 1，石缝恒为 1 px，不会出现阈值法那种宽窄不一或四角叠成暗斑。
+ * 主街与广场按并集处理，共用一套行网格与一条路缘，交界处不会多出一条假路缘。
+ * 排布按地图像素绝对坐标取哈希，两块矩形拼接时纹路对得上。
  */
 function drawStoneArea(image: RgbaImage, rects: GroundRect[]): void {
   let minX = Infinity;
@@ -93,23 +230,31 @@ function drawStoneArea(image: RgbaImage, rects: GroundRect[]): void {
     maxY = Math.max(maxY, rect.y + rect.height - 1);
   }
   const isStone = (x: number, y: number): boolean => rects.some((rect) => rectContains(rect, x, y));
+
+  const rows = Math.ceil((maxY - minY + 1) / COBBLE_ROW_PITCH);
+  for (let row = 0; row < rows; row++) {
+    const y = minY + row * COBBLE_ROW_PITCH;
+    let cursor = minX - COBBLE_PHASES[row % COBBLE_PHASES.length];
+    while (cursor < maxX) {
+      const widthRoll = hash2(row, cursor, 11);
+      const width = COBBLE_WIDTHS[widthRoll < 0.3 ? 0 : widthRoll < 0.8 ? 1 : 2];
+      stampStone(image, isStone, cursor, y, row, cursor, width);
+      cursor += width + 1; // +1 是石缝，缝宽由构造保证
+    }
+  }
+
+  // 路缘：外圈 1 px 是缝色，里圈 1 px 一整条石板色，把被截断的石头全部接住。
   forEachPixel(image, minX, minY, maxX, maxY, (x, y) => {
     if (!isStone(x, y)) return;
-    const row = Math.floor(y / STONE_SLAB_HEIGHT);
-    const offset = (row % 2) * Math.floor(STONE_SLAB_WIDTH / 2);
-    const shiftedX = x + offset;
-    const column = Math.floor(shiftedX / STONE_SLAB_WIDTH);
-    const onGrout = y % STONE_SLAB_HEIGHT === 0 || shiftedX % STONE_SLAB_WIDTH === 0;
     const onCurb =
       !isStone(x - 1, y) || !isStone(x + 1, y) || !isStone(x, y - 1) || !isStone(x, y + 1);
-    let tone: number;
-    if (onCurb) tone = 1;
-    else if (onGrout) tone = 0;
-    else {
-      const roll = hash2(column, row, 3);
-      tone = roll < 0.6 ? 2 : roll < 0.92 ? 3 : 1;
+    if (onCurb) {
+      setPixel(image, x, y, STONE_COLORS[0]);
+      return;
     }
-    setPixel(image, x, y, STONE_COLORS[tone]);
+    const insideCurb =
+      !isStone(x - 2, y) || !isStone(x + 2, y) || !isStone(x, y - 2) || !isStone(x, y + 2);
+    if (insideCurb) setPixel(image, x, y, STONE_COLORS[2]);
   });
 }
 

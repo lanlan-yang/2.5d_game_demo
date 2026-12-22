@@ -21,3 +21,4 @@
 - 2026-12-22 构图核对：溪流北偏东 → 南偏西斜穿、木桥在地图中段、东岸北部石板主街与广场、东岸南部樱花道与鸟居、西岸枫林，两张草稿都与 `ground-layout.ts` 的坐标不矛盾。
 - 2026-12-22 验证：`tests/asset-library.test.ts` 新增两条——俯视小镇只有一张 `canonical` 整图、顶层 `keyArt["topdown-town"]` 指向它、六组色板齐全（每组 ≥3 个 `#rrggbb`）、其余草稿标 `not-selected`；`ground-01.processing.toneSource` 为 `key-art-03`。`tests/ground-bake.test.ts` 的四帧确定性对比重烘后依旧通过（30 色）。
 - 2026-12-22 两轴审查修正：色板补齐成与代码常量一致的 7 档草地、6 档水面，落选整图的色板断言放宽成「其余草稿一律 `not-selected`」，顶层 `keyArt` 从单值改成按场景的映射（`pixel-scene` → `key-art-01`、`topdown-town` → `key-art-03`），`notes.md` 补上土路三档与「分位平均色」的说明，ADR-0004 修正「改观感只动 `ground-paint.ts`」的说法（土路与石板常量在 `ground-bake.ts`）。
+- 2026-12-22 街面样式：研究者看过地面底图后提出「石板街的形状样式想换成参考图的圆形石头」，并且要求先调研再动。这件事不在本票范围内，另开 [04c](./04c-cobblestone-street.md) 处理（含调研文档与四帧重烘），本票的色板基准保持不变。
