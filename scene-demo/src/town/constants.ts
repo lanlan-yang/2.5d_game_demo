@@ -16,7 +16,7 @@ export const MAP_HEIGHT = MAP_TILES_Y * TILE_SIZE;
  * 星露谷式正俯视的 squash。不取 1.0：ply2d 的俯角由 asin(squash) 换算，
  * 满 1.0 会让 camera.depthOf 退化成只比较 z，同排物体的前后顺序随机，遮挡会闪。
  */
-export const SCENE_SQUASH = 0.97;
+export const TOWN_SQUASH = 0.97;
 
 /** WASD 平移速度，按逻辑画布（屏幕）像素/秒计，斜向也保持这个速度。 */
 export const PAN_SPEED_PX_PER_SEC = 90;

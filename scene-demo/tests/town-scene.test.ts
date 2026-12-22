@@ -9,7 +9,7 @@ import {
   LOGICAL_WIDTH,
   MAP_HEIGHT,
   MAP_WIDTH,
-  SCENE_SQUASH,
+  TOWN_SQUASH,
 } from "../src/town/constants";
 import { createTownScene, renderTown } from "../src/town/scene";
 
@@ -22,7 +22,7 @@ describe("town scene skeleton", () => {
 
     expect(scene.stage.aw).toBe(LOGICAL_WIDTH);
     expect(scene.stage.ah).toBe(LOGICAL_HEIGHT);
-    expect(scene.camera.squash).toBeCloseTo(SCENE_SQUASH, 10);
+    expect(scene.camera.squash).toBeCloseTo(TOWN_SQUASH, 10);
     expect(scene.camera.x).toBe(MAP_WIDTH / 2);
     expect(scene.camera.y).toBe(MAP_HEIGHT / 2);
     expect(scene.camera.bounds).toEqual(cameraBoundsForMap());
@@ -54,16 +54,28 @@ describe("town scene skeleton", () => {
     }
   });
 
-  it("draws the map edge in the first canvas column when the camera is clamped to the left", () => {
+  it("draws the map edge along every canvas border when the camera is clamped to a corner", () => {
     const scene = createTownScene();
     const bounds = scene.camera.bounds;
     if (!bounds) throw new Error("小镇场景必须带相机边界");
+
+    const row = (y: number): number[] =>
+      Array.from(scene.stage.buf32.subarray(y * LOGICAL_WIDTH, (y + 1) * LOGICAL_WIDTH));
+    const column = (x: number): number[] =>
+      Array.from({ length: LOGICAL_HEIGHT }, (_, y) => scene.stage.buf32[y * LOGICAL_WIDTH + x]);
+    const allEdge = (pixels: number[]): boolean => pixels.every((color) => color === GROUND_EDGE_COLOR);
+
+    // 左上极端：最左列与最上行贴住地图左上边界。
     scene.camera.snap(bounds.minX, bounds.minY);
     renderTown(scene);
+    expect(allEdge(column(0)), "最左列是地图边界").toBe(true);
+    expect(allEdge(row(0)), "最上行是地图边界").toBe(true);
 
-    for (let y = 0; y < LOGICAL_HEIGHT; y++) {
-      expect(scene.stage.buf32[y * LOGICAL_WIDTH], `第 ${y} 行画布最左列`).toBe(GROUND_EDGE_COLOR);
-    }
+    // 右下极端：最右列与最下行贴住地图右下边界。
+    scene.camera.snap(bounds.maxX, bounds.maxY);
+    renderTown(scene);
+    expect(allEdge(column(LOGICAL_WIDTH - 1)), "最右列是地图边界").toBe(true);
+    expect(allEdge(row(LOGICAL_HEIGHT - 1)), "最下行是地图边界").toBe(true);
   });
 
   it("keeps sub-pixel camera moves identical, so panning never jitters between half pixels", () => {

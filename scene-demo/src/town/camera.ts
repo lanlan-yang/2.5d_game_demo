@@ -6,7 +6,7 @@ import {
   MAP_WIDTH,
   PAN_DAMPING_SECONDS,
   PAN_SPEED_PX_PER_SEC,
-  SCENE_SQUASH,
+  TOWN_SQUASH,
 } from "./constants";
 
 /** WASD 平移输入：四个方向的按键按下状态，由入口页面维护并在窗口失焦时清空。 */
@@ -28,10 +28,8 @@ export function worldToScreen(
   camera: Camera2D,
   worldX: number,
   worldY: number,
-  canvasWidth = LOGICAL_WIDTH,
-  canvasHeight = LOGICAL_HEIGHT,
 ): { x: number; y: number } {
-  const projected = camera.project(worldX, worldY, 0, canvasWidth, canvasHeight);
+  const projected = camera.project(worldX, worldY, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
   return { x: projected.x, y: projected.y };
 }
 
@@ -40,10 +38,8 @@ export function screenToWorld(
   camera: Camera2D,
   screenX: number,
   screenY: number,
-  canvasWidth = LOGICAL_WIDTH,
-  canvasHeight = LOGICAL_HEIGHT,
 ): { x: number; y: number } {
-  const [worldX, worldY] = camera.unproject(screenX, screenY, 0, canvasWidth, canvasHeight);
+  const [worldX, worldY] = camera.unproject(screenX, screenY, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
   return { x: worldX, y: worldY };
 }
 
@@ -53,14 +49,11 @@ export function screenToWorld(
  * 地图比画布还小时没有可平移的余量，直接把相机固定在中心。
  */
 export function cameraBoundsForMap(
-  squash = SCENE_SQUASH,
-  canvasWidth = LOGICAL_WIDTH,
-  canvasHeight = LOGICAL_HEIGHT,
   mapWidth = MAP_WIDTH,
   mapHeight = MAP_HEIGHT,
 ): CameraBounds {
-  const horizontal = axisBounds(canvasWidth, mapWidth);
-  const vertical = axisBounds(canvasHeight / squash, mapHeight);
+  const horizontal = axisBounds(LOGICAL_WIDTH, mapWidth);
+  const vertical = axisBounds(LOGICAL_HEIGHT / TOWN_SQUASH, mapHeight);
   return { minX: horizontal.min, maxX: horizontal.max, minY: vertical.min, maxY: vertical.max };
 }
 
@@ -76,7 +69,7 @@ function axisBounds(viewSpan: number, mapSpan: number): { min: number; max: numb
  */
 export function panTargetVelocity(
   input: TownPanInput,
-  squash = SCENE_SQUASH,
+  squash = TOWN_SQUASH,
   speed = PAN_SPEED_PX_PER_SEC,
 ): { vx: number; vy: number } {
   const dirX = Number(input.right) - Number(input.left);
@@ -89,6 +82,7 @@ export function panTargetVelocity(
 /**
  * 步进一帧相机平移：速度按指数阻尼逼近目标速度（按下起速、松手减速都带过渡），
  * 再按速度推进位置，最后用 `camera.bounds` 卡回地图内并清掉指向地图外的速度分量。
+ * 不用 `camera.follow`：那是给跟随目标设计的弹簧，只接受一个目标点；这里要的是按住持续满速、松手滑停。
  */
 export function stepCameraPan(
   camera: Camera2D,

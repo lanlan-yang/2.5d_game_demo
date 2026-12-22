@@ -14,7 +14,7 @@ import {
   MAP_HEIGHT,
   MAP_WIDTH,
   PAN_SPEED_PX_PER_SEC,
-  SCENE_SQUASH,
+  TOWN_SQUASH,
 } from "../src/town/constants";
 
 /** 一帧 60 fps 的秒数，平移测试统一按这个步长推进。 */
@@ -22,7 +22,7 @@ const FRAME_SECONDS = 1 / 60;
 
 /** 造一台落在指定世界坐标、没有边界的相机，避免边界干扰换算断言。 */
 function cameraAt(x: number, y: number): Camera2D {
-  const camera = createCamera({ squash: SCENE_SQUASH });
+  const camera = createCamera({ squash: TOWN_SQUASH });
   camera.x = x;
   camera.y = y;
   return camera;
@@ -53,7 +53,7 @@ describe("world and screen conversion", () => {
     // 相机右下方各偏移 100 世界像素：横向 1:1，纵向要乘 squash。
     const point = worldToScreen(camera, MAP_WIDTH / 2 + 100, MAP_HEIGHT / 2 + 100);
     expect(point.x).toBeCloseTo(LOGICAL_WIDTH / 2 + 100, 10);
-    expect(point.y).toBeCloseTo(LOGICAL_HEIGHT / 2 + 100 * SCENE_SQUASH, 10);
+    expect(point.y).toBeCloseTo(LOGICAL_HEIGHT / 2 + 100 * TOWN_SQUASH, 10);
   });
 
   it("round-trips arbitrary canvas corners back to world coordinates", () => {
@@ -77,7 +77,7 @@ describe("world and screen conversion", () => {
     const camera = cameraAt(MAP_WIDTH / 2, MAP_HEIGHT / 2);
 
     const top = screenToWorld(camera, LOGICAL_WIDTH / 2, 0);
-    expect(top.y).toBeCloseTo(MAP_HEIGHT / 2 - LOGICAL_HEIGHT / 2 / SCENE_SQUASH, 8);
+    expect(top.y).toBeCloseTo(MAP_HEIGHT / 2 - LOGICAL_HEIGHT / 2 / TOWN_SQUASH, 8);
   });
 });
 
@@ -87,10 +87,10 @@ describe("camera bounds on the map", () => {
 
     expect(bounds.minX).toBe(LOGICAL_WIDTH / 2);
     expect(bounds.maxX).toBe(MAP_WIDTH - LOGICAL_WIDTH / 2);
-    expect(bounds.minY).toBeCloseTo(LOGICAL_HEIGHT / 2 / SCENE_SQUASH, 8);
-    expect(bounds.maxY).toBeCloseTo(MAP_HEIGHT - LOGICAL_HEIGHT / 2 / SCENE_SQUASH, 8);
+    expect(bounds.minY).toBeCloseTo(LOGICAL_HEIGHT / 2 / TOWN_SQUASH, 8);
+    expect(bounds.maxY).toBeCloseTo(MAP_HEIGHT - LOGICAL_HEIGHT / 2 / TOWN_SQUASH, 8);
 
-    const camera = createCamera({ squash: SCENE_SQUASH, bounds });
+    const camera = createCamera({ squash: TOWN_SQUASH, bounds });
     camera.snap(MAP_WIDTH / 2, MAP_HEIGHT / 2);
 
     // 卡到左下极端：画布左边缘与下边缘正好贴住地图边界，不会露出地图外。
@@ -107,7 +107,7 @@ describe("camera bounds on the map", () => {
   });
 
   it("centres the camera when the map is smaller than the canvas", () => {
-    const bounds = cameraBoundsForMap(SCENE_SQUASH, LOGICAL_WIDTH, LOGICAL_HEIGHT, 100, 100);
+    const bounds = cameraBoundsForMap(100, 100);
 
     expect(bounds.minX).toBe(50);
     expect(bounds.maxX).toBe(50);
@@ -177,7 +177,7 @@ describe("WASD camera pan", () => {
 describe("panning inside the map bounds", () => {
   it("never leaves the map and parks exactly on the clamped edge", () => {
     const bounds = cameraBoundsForMap();
-    const camera = createCamera({ squash: SCENE_SQUASH, bounds });
+    const camera = createCamera({ squash: TOWN_SQUASH, bounds });
     camera.snap(MAP_WIDTH / 2, MAP_HEIGHT / 2);
     const input = panInput({ right: true, up: true });
 

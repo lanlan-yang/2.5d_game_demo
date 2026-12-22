@@ -10,8 +10,8 @@ import {
   LOGICAL_WIDTH,
   MAP_HEIGHT,
   MAP_WIDTH,
-  SCENE_SQUASH,
   TILE_SIZE,
+  TOWN_SQUASH,
 } from "./constants";
 
 /**
@@ -21,7 +21,7 @@ import {
 export function createTownScene(): Scene {
   const scene = createScene(LOGICAL_WIDTH, LOGICAL_HEIGHT, {
     background: BACKGROUND_COLOR,
-    squash: SCENE_SQUASH,
+    squash: TOWN_SQUASH,
   });
   scene.camera.bounds = cameraBoundsForMap();
   scene.camera.snap(MAP_WIDTH / 2, MAP_HEIGHT / 2);
@@ -32,7 +32,8 @@ export function createTownScene(): Scene {
 export function renderTown(scene: Scene): void {
   scene.render({
     onBeforeEntities: (stage, originX, originY) => {
-      drawGroundPlaceholder(stage, originX, originY);
+      // 地面占位与相机用同一个 squash，纵向网格线才和后续精灵的世界坐标一致。
+      drawGroundPlaceholder(stage, originX, originY, scene.camera.squash);
     },
   });
 }
@@ -45,7 +46,7 @@ export function drawGroundPlaceholder(
   stage: Stage,
   originX: number,
   originY: number,
-  squash = SCENE_SQUASH,
+  squash: number,
 ): void {
   stage.buf32.fill(GROUND_BASE_COLOR);
   drawTileGrid(stage, originX, originY, squash);
@@ -68,14 +69,24 @@ function drawTileGrid(stage: Stage, originX: number, originY: number, squash: nu
   }
 }
 
-/** 地图四边画两像素边界，向内收缩一格，这样相机卡到边界时仍能在画布最外列/行看到它。 */
+/**
+ * 地图四边各画两像素边界，都向地图内侧收，相机卡到边界时画布最外列/行能看到它。
+ * 边界行按 squash 换算后可能正好舍入到画布外一格（相机贴地图底边时），这里收到最后一行，
+ * 否则底边会在视觉上少一像素。
+ */
 function drawMapEdges(stage: Stage, originX: number, originY: number, squash: number): void {
   for (const worldX of [0, 1, MAP_WIDTH - 2, MAP_WIDTH - 1]) {
-    fillColumn(stage, Math.round(originX + worldX), GROUND_EDGE_COLOR);
+    fillColumn(stage, snapToLastPixel(Math.round(originX + worldX), stage.aw), GROUND_EDGE_COLOR);
   }
   for (const worldY of [0, 1, MAP_HEIGHT - 2, MAP_HEIGHT - 1]) {
-    fillRow(stage, Math.round(originY + worldY * squash), GROUND_EDGE_COLOR);
+    const row = Math.round(originY + worldY * squash);
+    fillRow(stage, snapToLastPixel(row, stage.ah), GROUND_EDGE_COLOR);
   }
+}
+
+/** 舍入结果正好落在画布外一格时收回到最后一个可见像素，更远则保持越界（由填充函数丢弃）。 */
+function snapToLastPixel(index: number, size: number): number {
+  return index === size ? size - 1 : index;
 }
 
 /** 把画布的一列填成指定颜色，列号越界时忽略。 */
