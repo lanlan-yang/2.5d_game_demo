@@ -61,7 +61,7 @@
       "model": "doubao-seedream-5-0-flash",
       "size": "1024x1024",
       "format": "png",
-      "source": "image-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), reference key-art-01, solid #FF00FF background, 1 request, prompt optimize off, watermark off",
+      "source": "image-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), reference key-art-01, requested solid #FF00FF magenta background (actual output background approx #FC16F0 with slight per-pixel noise), 1 request, prompt optimize off, watermark off",
       "animation": {
         "group": "water",
         "frameIndex": 0,
@@ -71,7 +71,7 @@
       "processing": {
         "script": "scripts/process-asset.ts",
         "keyColor": "#FF00FF",
-        "keyTolerance": 0,
+        "keyTolerance": 48,
         "cropToOpaque": true,
         "sharedFrameCrop": true,
         "downsample": "nearest",
@@ -94,7 +94,7 @@
       "model": "doubao-seedream-5-0-flash",
       "size": "1024x1024",
       "format": "png",
-      "source": "image-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), references key-art-01 and water-01-raw as previous frame, solid #FF00FF background, 1 request, prompt optimize off, watermark off",
+      "source": "image-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), references key-art-01 and water-01-raw as previous frame, requested solid #FF00FF magenta background (actual output background approx #F217FE with slight per-pixel noise), 1 request, prompt optimize off, watermark off",
       "animation": {
         "group": "water",
         "frameIndex": 1,
@@ -104,7 +104,7 @@
       "processing": {
         "script": "scripts/process-asset.ts",
         "keyColor": "#FF00FF",
-        "keyTolerance": 0,
+        "keyTolerance": 48,
         "cropToOpaque": true,
         "sharedFrameCrop": true,
         "downsample": "nearest",

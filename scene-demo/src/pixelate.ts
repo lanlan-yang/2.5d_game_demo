@@ -18,7 +18,7 @@ export interface SpriteBounds {
   y1: number;
 }
 
-export interface PixelateSpriteOptions {
+export interface PixelateOptions {
   /** 纯色底的底色；不传则跳过抠图。 */
   keyColor?: RgbColor;
   /** 对底色偏向的容忍度，默认 0。 */
@@ -301,25 +301,15 @@ export function quantizeColors(image: RgbaImage, maxColors: number): RgbaImage {
  * 单件像素化流水线：可选纯色底抠图 → 裁掉透明边 → 保持宽高比最近邻缩到限定框内 → 统一调色板量化。
  * 输出可直接按 1:1 逻辑像素放到 320×180 场景画布上。
  */
-export function pixelateSprite(image: RgbaImage, options: PixelateSpriteOptions): RgbaImage {
-  const { keyColor, keyTolerance = 0, maxWidth, maxHeight, maxColors } = options;
-  if (!Number.isInteger(maxWidth) || !Number.isInteger(maxHeight) || maxWidth < 1 || maxHeight < 1) {
-    throw new RangeError(`精灵最大尺寸必须是正整数，收到 ${maxWidth}x${maxHeight}`);
-  }
-  let current = keyColor ? removeSolidBackground(image, keyColor, keyTolerance) : image;
-  current = cropToOpaqueBounds(current);
-  const scale = Math.min(1, maxWidth / current.width, maxHeight / current.height);
-  const width = Math.max(1, Math.min(maxWidth, Math.round(current.width * scale)));
-  const height = Math.max(1, Math.min(maxHeight, Math.round(current.height * scale)));
-  current = downsampleNearest(current, width, height);
-  return quantizeColors(current, maxColors);
+export function pixelateSprite(image: RgbaImage, options: PixelateOptions): RgbaImage {
+  return pixelateFrames([image], options)[0];
 }
 
 /**
  * 多帧同构图精灵的像素化流水线：各帧分别抠图，之后共用并集包围盒裁剪、
  * 同一缩放比例下采样、同一套调色板量化，保证交替显示时轮廓与配色都对齐。
  */
-export function pixelateFrames(images: RgbaImage[], options: PixelateSpriteOptions): RgbaImage[] {
+export function pixelateFrames(images: RgbaImage[], options: PixelateOptions): RgbaImage[] {
   const { keyColor, keyTolerance = 0, maxWidth, maxHeight, maxColors } = options;
   if (images.length === 0) throw new RangeError("至少需要一帧图像");
   if (!Number.isInteger(maxWidth) || !Number.isInteger(maxHeight) || maxWidth < 1 || maxHeight < 1) {

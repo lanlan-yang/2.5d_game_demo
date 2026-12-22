@@ -90,10 +90,8 @@ export function createPixelScene(treeSprite: RgbaImage, waterFrames: RgbaImage[]
  * 需要先用 `createPixelScene` 传入溪水帧；序号越界时抛 RangeError。
  */
 export function setWaterFrame(scene: Scene, frameIndex: number): void {
-  const waterEntities = scene
-    .list()
-    .filter((entity) => entity.id.startsWith(WATER_ID_PREFIX))
-    .sort((a, b) => a.id.localeCompare(b.id));
+  // Map 保持插入顺序，过滤出的溪水实体顺序即 createPixelScene 传入的帧顺序。
+  const waterEntities = scene.list().filter((entity) => entity.id.startsWith(WATER_ID_PREFIX));
   if (!Number.isInteger(frameIndex) || frameIndex < 0 || frameIndex >= waterEntities.length) {
     throw new RangeError(`溪水帧序号越界：${frameIndex}（共 ${waterEntities.length} 帧）`);
   }
