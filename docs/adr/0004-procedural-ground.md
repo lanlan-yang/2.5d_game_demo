@@ -20,6 +20,6 @@
 - 与 ADR-0003 的「全程序化地面（不采用为终态）」冲突，本 ADR 覆盖那一条；ADR-0003 的投影、相机平移、`squash 0.95–0.98` 与「AI 生成有造型的物体」仍然有效。
 - 地面不再有 AI 原图：`assets/library/ground-01/` 里只留 `ground-0.png` … `ground-3.png`，manifest 的 `ground-01` 去掉 prompt / model / size，来源改记在 `processing` 里；素材库测试同步放开对地面条目 prompt 的要求。
 - `pixelate.ts` 里的 `downsampleBox` 与 `quantizeColors` 仍然给单件精灵用，只是不再服务地面；地面专用的无缝化、平铺、颗粒那套代码随 04b 删除。
-- 地面画法常量（草色档位、波光段长、岸宽摆动）集中在 `ground-paint.ts`，改观感只动这一个文件；帧数、帧间隔分别写在 `ground-bake.ts` 与 `src/town/main.ts`，两者要一起改。
+- 地面画法常量（草色档位、波光段长、岸宽摆动）集中在 `ground-paint.ts`；石板与土路的颜色常量在 `ground-bake.ts`，改这两类铺装的观感要动那个文件；帧数、帧间隔分别写在 `ground-bake.ts` 与 `src/town/main.ts`，两者要一起改。
 - 测试接缝从「样张无缝 + 噪点占比」换成「四帧确定性与提交产物一致、水面之外逐像素不变、水面之内确实在动、颜色 ≤64」，曲线与数字见 `tests/ground-bake.test.ts`。
 - 2026-12-22 补充（05 整图定风格）：地面改程序化时草地偏橄榄绿、溪水偏藏蓝，与定稿整图 `key-art-03` 的黄绿草地、亮青溪水差得明显。按研究者定的「以整图为基准」，草地 7 档、水面 6 档、土路 3 档换成从整图同色系按亮度分位抽的值，石板、岸线、碎石不动，四帧重烘后仍是 30 色。地面色调从此跟着定稿整图走：换整图就要重抽色板并重跑 `npm run bake:ground`。

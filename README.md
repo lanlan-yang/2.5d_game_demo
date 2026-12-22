@@ -57,7 +57,7 @@ npm run dev
 | `slices.png`、`check.png` | 堆叠闸门的切片条带与检查图，只有过了闸门的道具才有 |
 | `notes.md` | 本地生成记录：闸门判定、重建命令、例外说明，可选 |
 
-manifest 里每条素材的 `files` 列出自己目录内每个产物的文件名，`volumeSource` 记体积来源（`four-view` / `voxel` / `sprite`，整图与地面底图不填）。整图条目用 `scene` 区分属于哪个场景（`pixel-scene` / `topdown-town`），每个场景只有一张 `status: canonical` 的定稿整图；定稿整图另外带 `palette`，草地、水面、屋顶、木料、樱花、枫叶六组色值都在里面，06 票逐件对色照抄它，取值方法与区域说明记在同目录 `notes.md`。第一版的素材已经整库迁进来，`migratedFrom` 保留迁移前的平铺路径，随时能对上老位置；俯视小镇首批 13 件先落 `status: planned` 的占位条目，`files` 为空，素材在生成工单里填（目录已经在本地建好，随产物一起入库）。
+manifest 里每条素材的 `files` 列出自己目录内每个产物的文件名，`volumeSource` 记体积来源（`four-view` / `voxel` / `sprite`，整图与地面底图不填）。整图条目用 `scene` 区分属于哪个场景（`pixel-scene` / `topdown-town`），每个场景只有一张 `status: canonical` 的定稿整图，顶层 `keyArt` 按场景指到它；定稿整图另外带 `palette`，草地、水面、屋顶、木料、樱花、枫叶六组色值都在里面，06 票逐件对色照抄它，取值方法与区域说明记在同目录 `notes.md`。第一版的素材已经整库迁进来，`migratedFrom` 保留迁移前的平铺路径，随时能对上老位置；俯视小镇首批 13 件先落 `status: planned` 的占位条目，`files` 为空，素材在生成工单里填（目录已经在本地建好，随产物一起入库）。
 
 ### 地面底图烘焙
 

@@ -1,6 +1,9 @@
 {
   "version": 2,
-  "keyArt": "key-art-01",
+  "keyArt": {
+    "pixel-scene": "key-art-01",
+    "topdown-town": "key-art-03"
+  },
   "assets": [
     {
       "id": "key-art-01",
@@ -48,8 +51,8 @@
         "notes": "notes.md"
       },
       "palette": {
-        "grass": ["#57761e", "#8aa21c", "#9daf1a", "#c7d122"],
-        "water": ["#254a54", "#149bb3", "#16a9bd", "#44cadc", "#dcf1f8"],
+        "grass": ["#57761e", "#76921d", "#8aa21c", "#9daf1a", "#abb91a", "#b8c21b", "#c7d122"],
+        "water": ["#254a54", "#149bb3", "#16a9bd", "#44cadc", "#1b86a0", "#dcf1f8"],
         "roof": ["#2b444b", "#335354", "#3c6b63", "#6ca48c"],
         "wood": ["#5b2314", "#642b1c", "#7b3b23", "#8c4324"],
         "sakura": ["#fba3d3", "#fbc4e4", "#fbd4eb"],

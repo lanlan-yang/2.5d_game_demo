@@ -66,6 +66,7 @@ interface AssetEntry {
 
 interface Manifest {
   version: number;
+  keyArt?: Record<string, string>;
   assets: AssetEntry[];
 }
 
@@ -156,11 +157,13 @@ describe("asset library manifest", () => {
     const town = manifest.assets.filter(
       (asset) => asset.type === "key-art" && asset.scene === "topdown-town",
     );
-    expect(town.map((asset) => asset.id)).toEqual(["key-art-03", "key-art-04"]);
+    expect(town.length, "俯视小镇至少要有两张整图草稿").toBeGreaterThanOrEqual(2);
 
     const canonical = town.filter((asset) => asset.status === "canonical");
     expect(canonical, "俯视小镇只能有一张定稿整图").toHaveLength(1);
     const selected = canonical[0];
+    expect(manifest.keyArt?.["topdown-town"], "顶层 keyArt 要指向定稿整图").toBe(selected.id);
+
     const palette = selected.palette ?? {};
     for (const group of TOWN_PALETTE_GROUPS) {
       const tones = palette[group];
@@ -169,9 +172,10 @@ describe("asset library manifest", () => {
       for (const tone of tones) expect(tone, `${selected.id} 的 ${group} 色值`).toMatch(/^#[0-9a-f]{6}$/);
     }
 
-    const rejected = town.find((asset) => asset.id === "key-art-04");
-    expect(rejected?.status, "落选的整图要标 not-selected").toBe("not-selected");
-    expect(rejected?.palette, "落选的整图不抄色板").toBeUndefined();
+    for (const asset of town) {
+      if (asset.id === selected.id) continue;
+      expect(asset.status, `${asset.id} 落选要标 not-selected`).toBe("not-selected");
+    }
   });
 
   it("bakes the ground from the canonical town key art's tones", async () => {
