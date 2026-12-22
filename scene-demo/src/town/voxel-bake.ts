@@ -120,7 +120,9 @@ export function bakeVoxelSprite(
   const { width, height } = bakeCanvasSize(volume, config);
   const anchorX = width >> 1;
   const anchorY = height - 1;
-  const stage = createStage(width, height);
+  // ply2d 的体素光栅化与描边都把绘制范围夹在 [1, ah - 2]，底边最底行画不进本体；
+  // 这里临时多给一行工作画布，让体素前下边缘那一行落在最终图片的底边，画完再把多出的工作行裁掉。
+  const stage = createStage(width, height + 1);
   // 透明背景：0 表示四通道全零，后续编码 PNG 时透明像素不会带出杂色。
   stage.clear(0);
 
@@ -158,7 +160,9 @@ export function bakeVoxelSprite(
 
   if (config.outline) applyOutlines(stage);
 
-  const bytes = new Uint8Array(stage.buf32.buffer, stage.buf32.byteOffset, stage.buf32.byteLength);
+  // 只取前 height 行：顶部到锚点行是最终精灵，最后一行是光栅器要求的工作余量。
+  const pixels = stage.buf32.subarray(0, width * height);
+  const bytes = new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.byteLength);
   return {
     image: { width, height, data: new Uint8ClampedArray(bytes) },
     anchorX,

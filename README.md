@@ -61,7 +61,7 @@ npm run dev
 | `voxel.png` | 通过闸门的四视图道具雕刻后按共用配置烘焙出的体素精灵 |
 | `notes.md` | 本地生成记录：闸门判定、重建命令、例外说明，可选 |
 
-manifest 里每条素材的 `files` 列出自己目录内每个产物的文件名，`volumeSource` 记体积来源（`four-view` / `voxel` / `sprite`，整图与地面底图不填）。整图条目用 `scene` 区分属于哪个场景（`pixel-scene` / `topdown-town`），每个场景只有一张 `status: canonical` 的定稿整图，顶层 `keyArt` 按场景指到它；定稿整图另外带 `palette`，草地、水面、屋顶、木料、樱花、枫叶六组色值都在里面，06 票逐件对色照抄它，取值方法与区域说明记在同目录 `notes.md`。第一版的素材已经整库迁进来，`migratedFrom` 保留迁移前的平铺路径，随时能对上老位置；俯视小镇首批 13 件已经生成并入库：每件 `raw.png` + `sprite.png`，石灯笼、石头、水井、木桥四件另有 `views-raw.png` 四视图模型表，`viewSheet.gateStatus` 暂记 `pending`，等 07 票过堆叠闸门。
+manifest 里每条素材的 `files` 列出自己目录内每个产物的文件名，`volumeSource` 记体积来源（`four-view` / `voxel` / `sprite`，整图与地面底图不填）。整图条目用 `scene` 区分属于哪个场景（`pixel-scene` / `topdown-town`），每个场景只有一张 `status: canonical` 的定稿整图，顶层 `keyArt` 按场景指到它；定稿整图另外带 `palette`，草地、水面、屋顶、木料、樱花、枫叶六组色值都在里面，06 票逐件对色照抄它，取值方法与区域说明记在同目录 `notes.md`。第一版的素材已经整库迁进来，`migratedFrom` 保留迁移前的平铺路径，随时能对上老位置；俯视小镇首批 13 件已经生成并入库：每件 `raw.png` + `sprite.png`，石灯笼、石头、水井、木桥四件另有 `views-raw.png` 四视图模型表；07 票过闸门后只有石头 `stone-04` 标 `passed` 并多了 `voxel.png`，其余三件标 `failed` 保留单层。
 
 ### 地面底图烘焙
 
@@ -211,6 +211,7 @@ scene-demo/
 │   ├── main.ts                 浏览器入口：加载精灵、按 4 倍显示、定时切帧
 │   ├── town/
 │   │   ├── constants.ts        逻辑画布、地图格数、squash、平移速度
+│   │   ├── canvas.ts           浏览器侧画布工具：加载 RGBA 素材、把 stage 像素写回页面
 │   │   ├── camera.ts           世界↔屏幕换算、相机边界、WASD 平移步进
 │   │   ├── input.ts            WASD 与方向键输入，失焦/指针离开窗口时清空
 │   │   ├── ground-layout.ts    地面排版坐标：溪流、主街、广场、土路、桥位

@@ -1,35 +1,30 @@
 import "ply2d/style.css";
 import "../style.css";
-import type { RgbaImage } from "ply2d";
 import bridgeSpriteUrl from "../../assets/library/bridge-01/sprite.png";
 import groundFrameUrl from "../../assets/library/ground-01/ground-0.png";
 import lanternSpriteUrl from "../../assets/library/lantern-01/sprite.png";
 import stoneSpriteUrl from "../../assets/library/stone-04/sprite.png";
 import stoneVoxelUrl from "../../assets/library/stone-04/voxel.png";
 import wellSpriteUrl from "../../assets/library/well-01/sprite.png";
+import { createStagePresenter, loadRgbaImage } from "./canvas";
 import { DISPLAY_SCALE, LOGICAL_HEIGHT, LOGICAL_WIDTH } from "./constants";
-import {
-  createTownPropCache,
-  resolveTownPropSprite,
-  type TownPropImages,
-  type TownVolumeSource,
-} from "./props";
+import { resolveTownPropSprite, type TownPropImages } from "./props";
 import { createTownScene, renderTown } from "./scene";
+import { createSpriteCache } from "../scene";
 
 /** 预览里的一件小道具：单层精灵必有，体素烘焙图只有通过闸门的件才有。 */
 interface PreviewProp {
   id: string;
-  volumeSource: TownVolumeSource;
   spriteUrl: string;
   voxelUrl?: string;
 }
 
 /** 四件四视图小件；石头通过了闸门带 voxel.png，其余三件只有单层精灵。 */
 const PREVIEW_PROPS: PreviewProp[] = [
-  { id: "lantern-01", volumeSource: "sprite", spriteUrl: lanternSpriteUrl },
-  { id: "stone-04", volumeSource: "four-view", spriteUrl: stoneSpriteUrl, voxelUrl: stoneVoxelUrl },
-  { id: "well-01", volumeSource: "sprite", spriteUrl: wellSpriteUrl },
-  { id: "bridge-01", volumeSource: "sprite", spriteUrl: bridgeSpriteUrl },
+  { id: "lantern-01", spriteUrl: lanternSpriteUrl },
+  { id: "stone-04", spriteUrl: stoneSpriteUrl, voxelUrl: stoneVoxelUrl },
+  { id: "well-01", spriteUrl: wellSpriteUrl },
+  { id: "bridge-01", spriteUrl: bridgeSpriteUrl },
 ];
 
 /** 四列横坐标（逻辑画布屏幕像素）：上排单层、下排场景实际版本都按同一列对齐。 */
@@ -39,22 +34,6 @@ const SINGLE_ROW_Y = 88;
 const RESOLVED_ROW_Y = 162;
 /** 预览取景的相机中心：主街与广场交界，草地、石板与土路都在画面里。 */
 const PREVIEW_CAMERA = { x: 760, y: 120 };
-
-/** 从 URL 加载 PNG 并解码成 RGBA 像素数据。 */
-async function loadImage(url: string): Promise<RgbaImage> {
-  const image = new Image();
-  image.src = url;
-  await image.decode();
-
-  const canvas = document.createElement("canvas");
-  canvas.width = image.naturalWidth;
-  canvas.height = image.naturalHeight;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("浏览器不支持 2D 画布");
-  ctx.drawImage(image, 0, 0);
-  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  return { width: canvas.width, height: canvas.height, data: pixels.data };
-}
 
 /** 把逻辑画布按 4 倍整数放大显示，保持像素边缘锐利。 */
 function fitPreviewCanvas(canvas: HTMLCanvasElement): void {
@@ -69,18 +48,16 @@ function fitPreviewCanvas(canvas: HTMLCanvasElement): void {
 async function mountPropsPreview(): Promise<void> {
   const canvas = document.querySelector<HTMLCanvasElement>("#scene");
   if (!canvas) throw new Error("找不到 #scene 画布");
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("浏览器不支持 2D 画布");
   canvas.width = LOGICAL_WIDTH;
   canvas.height = LOGICAL_HEIGHT;
   fitPreviewCanvas(canvas);
 
   const [ground, ...sprites] = await Promise.all([
-    loadImage(groundFrameUrl),
-    ...PREVIEW_PROPS.map((prop) => loadImage(prop.spriteUrl)),
+    loadRgbaImage(groundFrameUrl),
+    ...PREVIEW_PROPS.map((prop) => loadRgbaImage(prop.spriteUrl)),
   ]);
   const voxels = await Promise.all(
-    PREVIEW_PROPS.map(async (prop) => (prop.voxelUrl ? loadImage(prop.voxelUrl) : undefined)),
+    PREVIEW_PROPS.map(async (prop) => (prop.voxelUrl ? loadRgbaImage(prop.voxelUrl) : undefined)),
   );
 
   const scene = createTownScene();
@@ -88,10 +65,12 @@ async function mountPropsPreview(): Promise<void> {
 
   PREVIEW_PROPS.forEach((definition, index) => {
     const sprite = sprites[index];
+    const voxel = voxels[index];
     const images: TownPropImages = {
-      volumeSource: definition.volumeSource,
+      // 只有烘出 voxel.png 的件才算体素路线，其余按单层 sprite 解析；与 manifest 结论一致。
+      volumeSource: voxel ? "four-view" : "sprite",
       sprite,
-      voxel: voxels[index],
+      voxel,
     };
     const single = resolveTownPropSprite({ volumeSource: "sprite", sprite });
     const resolved = resolveTownPropSprite(images);
@@ -100,7 +79,7 @@ async function mountPropsPreview(): Promise<void> {
     const singleWorld = scene.camera.unproject(screenX, SINGLE_ROW_Y, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
     scene.add({
       id: `${definition.id}-single`,
-      cache: createTownPropCache(single),
+      cache: createSpriteCache(single.image, single),
       x: singleWorld[0],
       y: singleWorld[1],
       z: 0,
@@ -110,7 +89,7 @@ async function mountPropsPreview(): Promise<void> {
     const resolvedWorld = scene.camera.unproject(screenX, RESOLVED_ROW_Y, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
     scene.add({
       id: `${definition.id}-resolved`,
-      cache: createTownPropCache(resolved),
+      cache: createSpriteCache(resolved.image, resolved),
       x: resolvedWorld[0],
       y: resolvedWorld[1],
       z: 0,
@@ -119,10 +98,7 @@ async function mountPropsPreview(): Promise<void> {
   });
 
   renderTown(scene, ground);
-  const image = ctx.createImageData(LOGICAL_WIDTH, LOGICAL_HEIGHT);
-  const pixels = scene.stage.buf32;
-  image.data.set(new Uint8Array(pixels.buffer, pixels.byteOffset, pixels.byteLength));
-  ctx.putImageData(image, 0, 0);
+  createStagePresenter(canvas)(scene.stage);
   canvas.dataset.sceneReady = "true";
 }
 

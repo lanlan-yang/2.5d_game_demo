@@ -4,8 +4,9 @@ import { fileURLToPath } from "node:url";
 import type { RgbaImage } from "ply2d";
 import { decodePng } from "ply2d/importers/png";
 import { describe, expect, it } from "vitest";
+import { createSpriteCache } from "../src/scene";
 import { GROUND_FALLBACK_COLOR, LOGICAL_HEIGHT, LOGICAL_WIDTH } from "../src/town/constants";
-import { createTownPropCache, resolveTownPropSprite } from "../src/town/props";
+import { resolveTownPropSprite } from "../src/town/props";
 import { createTownScene, renderTown } from "../src/town/scene";
 
 /** 素材库根目录，测试读 stone-04 的单层与体素烘焙两版精灵。 */
@@ -28,6 +29,16 @@ describe("town prop sprite resolution", () => {
     expect(resolved.anchorY).toBe(voxel.height - 1);
   });
 
+  it("uses the voxel sprite for a direct voxel prop as well", async () => {
+    const sprite = await loadPng("stone-04", "sprite.png");
+    const voxel = await loadPng("stone-04", "voxel.png");
+
+    const resolved = resolveTownPropSprite({ volumeSource: "voxel", sprite, voxel });
+
+    expect(resolved.source).toBe("voxel");
+    expect(resolved.image).toBe(voxel);
+  });
+
   it("falls back to the single-layer sprite without leaving a blank when the four views are missing", async () => {
     const sprite = await loadPng("stone-04", "sprite.png");
     // 标了 four-view 但体素烘焙图缺失：模拟四视图没加载到或没烘焙成功。
@@ -40,11 +51,16 @@ describe("town prop sprite resolution", () => {
 
     // 放进小镇场景实际合成一帧：该件应画出完整单层精灵，而不是留下空白。
     const scene = createTownScene();
-    scene.camera.snap(512, 288);
-    const [worldX, worldY] = scene.camera.unproject(160, 120, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+    const [worldX, worldY] = scene.camera.unproject(
+      LOGICAL_WIDTH / 2,
+      LOGICAL_HEIGHT / 2,
+      0,
+      LOGICAL_WIDTH,
+      LOGICAL_HEIGHT,
+    );
     scene.add({
       id: "stone-fallback",
-      cache: createTownPropCache(resolved),
+      cache: createSpriteCache(resolved.image, resolved),
       x: worldX,
       y: worldY,
       z: 0,

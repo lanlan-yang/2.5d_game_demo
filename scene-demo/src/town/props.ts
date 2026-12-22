@@ -2,15 +2,14 @@
  * 俯视小镇小道具的精灵解析：四视图小件用体素烘焙图，闸门失败或四视图缺失时退回单层手绘立面。
  * 两版精灵的锚点统一取底边中心（脚下站位点），场景里可以直接当普通精灵摆放。
  */
-import { packRgba, type RgbaImage, type TurntableCache } from "ply2d";
-import { createTurntableCache } from "ply2d/cache";
+import type { RgbaImage } from "ply2d";
 
 /** 体积来源三选一：四视图雕刻烘焙、直接体素、单层手绘立面。 */
 export type TownVolumeSource = "four-view" | "voxel" | "sprite";
 
 /** 一件小道具可用的两版贴图；体素烘焙版缺失时退回单层版。 */
 export interface TownPropImages {
-  /** manifest 里记的体积来源；只有 four-view 且烘焙图存在时才用体素版。 */
+  /** manifest 里记的体积来源；four-view / voxel 且烘焙图存在时才用体素版。 */
   volumeSource: TownVolumeSource;
   /** 单层手绘立面精灵（sprite.png），永远是兜底。 */
   sprite: RgbaImage;
@@ -31,16 +30,17 @@ export interface ResolvedTownProp {
 }
 
 /**
- * 决定一件小道具实际用哪张精灵：标了 four-view 且体素烘焙图存在时用体素版，
+ * 决定一件小道具实际用哪张精灵：标了 four-view / voxel 且体素烘焙图存在时用体素版，
  * 否则退回单层 sprite.png——四视图缺失或烘焙失败也不会在场景里留空白。
  * 两版精灵的锚点都取底边中心；体素烘焙图已把脚下站位点放在底边正中。
  */
 export function resolveTownPropSprite(prop: TownPropImages): ResolvedTownProp {
-  if (prop.volumeSource === "four-view" && prop.voxel) {
+  const voxel = prop.volumeSource === "sprite" ? undefined : prop.voxel;
+  if (voxel) {
     return {
-      image: prop.voxel,
-      anchorX: prop.voxel.width >> 1,
-      anchorY: prop.voxel.height - 1,
+      image: voxel,
+      anchorX: voxel.width >> 1,
+      anchorY: voxel.height - 1,
       source: "voxel",
     };
   }
@@ -50,24 +50,4 @@ export function resolveTownPropSprite(prop: TownPropImages): ResolvedTownProp {
     anchorY: prop.sprite.height - 1,
     source: "sprite",
   };
-}
-
-/** 把已解析的精灵包成 ply2d 转台缓存：只烘焙一帧，按底边中心锚点落到场景网格上。 */
-export function createTownPropCache(prop: ResolvedTownProp): TurntableCache {
-  const { image, anchorX, anchorY } = prop;
-  const size = Math.max(image.width, image.height);
-  return createTurntableCache(
-    (stage) => {
-      for (let y = 0; y < image.height; y++) {
-        for (let x = 0; x < image.width; x++) {
-          const i = (y * image.width + x) * 4;
-          const alpha = image.data[i + 3];
-          if (alpha === 0) continue;
-          const color = packRgba(image.data[i], image.data[i + 1], image.data[i + 2], alpha);
-          stage.setPixel(x, y, color, 0);
-        }
-      }
-    },
-    { steps: 1, size, anchorX, anchorY, outline: false },
-  );
 }
