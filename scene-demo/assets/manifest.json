@@ -51,45 +51,12 @@
         "notes": "notes.md"
       },
       "palette": {
-        "grass": [
-          "#57761e",
-          "#76921d",
-          "#8aa21c",
-          "#9daf1a",
-          "#abb91a",
-          "#b8c21b",
-          "#c7d122"
-        ],
-        "water": [
-          "#254a54",
-          "#149bb3",
-          "#16a9bd",
-          "#44cadc",
-          "#1b86a0",
-          "#dcf1f8"
-        ],
-        "roof": [
-          "#2b444b",
-          "#335354",
-          "#3c6b63",
-          "#6ca48c"
-        ],
-        "wood": [
-          "#5b2314",
-          "#642b1c",
-          "#7b3b23",
-          "#8c4324"
-        ],
-        "sakura": [
-          "#fba3d3",
-          "#fbc4e4",
-          "#fbd4eb"
-        ],
-        "maple": [
-          "#934b24",
-          "#ec5414",
-          "#f4631b"
-        ]
+        "grass": ["#57761e", "#76921d", "#8aa21c", "#9daf1a", "#abb91a", "#b8c21b", "#c7d122"],
+        "water": ["#254a54", "#149bb3", "#16a9bd", "#44cadc", "#1b86a0", "#dcf1f8"],
+        "roof": ["#2b444b", "#335354", "#3c6b63", "#6ca48c"],
+        "wood": ["#5b2314", "#642b1c", "#7b3b23", "#8c4324"],
+        "sakura": ["#fba3d3", "#fbc4e4", "#fbd4eb"],
+        "maple": ["#934b24", "#ec5414", "#f4631b"]
       },
       "prompt": "16-bit 像素风游戏场景整图，星露谷物语风格的日式小镇，正俯视视角（俯角接近垂直、略带一点房屋立面，能看见屋顶和小截正面墙），画面从上到下全部被地面铺满，没有天空、没有地平线、没有远景山，画面四边也是草地与建筑。一条约两格宽的溪流从画面上方偏右斜向下流到画面下方偏左，贯穿整张图，水是分层的蓝绿色，岸边有沙土和碎石，溪流中段有一座木桥横跨。溪流东岸的北半部是一条东西向的石板主街，沿街南北两排日式房屋：一栋青灰瓦顶的宽阔主屋，带木格窗、屋檐和深色木柱，一栋木墙小屋，街上还有水井和木栅栏。东岸南半部一条土路通向一座朱红色鸟居，路两侧是成排的樱花树，粉色花瓣落在土路上。西岸是枫林，成片的橙红色枫树和一条窄土路小径。草地上散布绿树、灌木、小野花和几块石头。清晨柔和的暖阳与薄薄的光雾，草地明亮的黄绿、樱花粉与枫叶橙红分区清楚，像素颗粒清晰统一、颜色干净不发脏。无文字、无 UI、无角色、无边框。",
       "model": "doubao-seedream-5-0-flash",
@@ -662,7 +629,7 @@
       "model": "doubao-seedream-5.0-pro",
       "size": "1024x1024",
       "format": "png",
-      "source": "image-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), --model pro (doubao-seedream-5.0-pro), reference key-art-03, requested solid #FF00FF magenta background, 1 request, prompt optimize off, watermark off",
+      "source": "image-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), --model pro (doubao-seedream-5.0-pro), reference key-art-03, requested solid #FF00FF magenta background, prompt optimize off, watermark off; request count and manual retries recorded in issue 06",
       "generatedAt": "2026-12-22",
       "processing": {
         "script": "scripts/process-asset.ts",
@@ -691,7 +658,7 @@
       "model": "doubao-seedream-5.0-pro",
       "size": "1024x1024",
       "format": "png",
-      "source": "image-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), --model pro (doubao-seedream-5.0-pro), reference key-art-03, requested solid #FF00FF magenta background, 1 request, prompt optimize off, watermark off",
+      "source": "image-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), --model pro (doubao-seedream-5.0-pro), reference key-art-03, requested solid #FF00FF magenta background, prompt optimize off, watermark off; request count and manual retries recorded in issue 06",
       "generatedAt": "2026-12-22",
       "processing": {
         "script": "scripts/process-asset.ts",
@@ -720,7 +687,7 @@
       "model": "doubao-seedream-5-0-flash",
       "size": "1024x1024",
       "format": "png",
-      "source": "image-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), --model flash, reference key-art-03, requested solid #FF00FF magenta background, 1 request, prompt optimize off, watermark off",
+      "source": "image-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), --model flash, reference key-art-03, requested solid #FF00FF magenta background, prompt optimize off, watermark off; request count and manual retries recorded in issue 06",
       "generatedAt": "2026-12-22",
       "processing": {
         "script": "scripts/process-asset.ts",
@@ -745,23 +712,23 @@
         "source": "raw.png",
         "sprite": "sprite.png"
       },
-      "prompt": "参考图1东岸樱花道上的樱花树。单独画这一棵完整的树：正俯视、略带一点立面，从粉色树冠顶部到深棕色树干根部完整呈现；树冠由亮粉、浅粉与深粉三层樱花团簇组成，深棕色枝干从树冠里伸出来，颜色与参考图1一致，16-bit 像素风，像素颗粒清晰统一。只画这一棵树，完整居中放在纯洋红色（#FF00FF）纯色背景上，背景完全均匀，无渐变、无纹理、无地面、无投影、无其他物体；轮廓清晰锐利，不要文字、不要 UI、不要边框。",
+      "prompt": "参考图1东岸樱花道上的樱花树，注意参考图1里樱花是柔和的暖粉色（粉中带一点桃色），不是洋红或荧光粉。单独画这一棵完整的树：正俯视、略带一点立面，从粉色树冠顶部到深棕色树干根部完整呈现；树冠由亮粉、浅粉与深粉三层樱花团簇组成，粉色要偏暖、红色通道明显高于蓝色通道，饱和柔和，不要紫调、不要洋红、不要荧光粉；深棕色枝干从树冠里伸出来，颜色与参考图1一致，16-bit 像素风，像素颗粒清晰统一。只画这一棵树，完整居中放在纯洋红色（#FF00FF）纯色背景上，背景完全均匀，无渐变、无纹理、无地面、无投影、无其他物体；轮廓清晰锐利，不要文字、不要 UI、不要边框。",
       "model": "doubao-seedream-5-0-flash",
       "size": "1024x1024",
       "format": "png",
-      "source": "image-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), --model flash, reference key-art-03, requested solid #FF00FF magenta background, 1 request, prompt optimize off, watermark off",
+      "source": "image-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), --model flash, reference key-art-03, requested solid #FF00FF magenta background, prompt optimize off, watermark off; request count and manual retries recorded in issue 06",
       "generatedAt": "2026-12-22",
       "processing": {
         "script": "scripts/process-asset.ts",
         "keyColor": "#FF00FF",
-        "keyTolerance": 135,
+        "keyTolerance": 158,
         "cropToOpaque": true,
         "downsample": "nearest",
         "maxWidth": 48,
         "maxHeight": 64,
         "maxColors": 32,
         "outputWidth": 48,
-        "outputHeight": 62
+        "outputHeight": 48
       }
     },
     {
@@ -778,7 +745,7 @@
       "model": "doubao-seedream-5-0-flash",
       "size": "1024x1024",
       "format": "png",
-      "source": "image-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), --model flash, reference key-art-03, requested solid #FF00FF magenta background, 1 request, prompt optimize off, watermark off",
+      "source": "image-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), --model flash, reference key-art-03, requested solid #FF00FF magenta background, prompt optimize off, watermark off; request count and manual retries recorded in issue 06",
       "generatedAt": "2026-12-22",
       "processing": {
         "script": "scripts/process-asset.ts",
@@ -807,7 +774,7 @@
       "model": "doubao-seedream-5-0-flash",
       "size": "1024x1024",
       "format": "png",
-      "source": "image-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), --model flash, reference key-art-03, requested solid #FF00FF magenta background, 1 request, prompt optimize off, watermark off",
+      "source": "image-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), --model flash, reference key-art-03, requested solid #FF00FF magenta background, prompt optimize off, watermark off; request count and manual retries recorded in issue 06",
       "generatedAt": "2026-12-22",
       "processing": {
         "script": "scripts/process-asset.ts",
@@ -836,7 +803,7 @@
       "model": "doubao-seedream-5-0-flash",
       "size": "1024x1024",
       "format": "png",
-      "source": "image-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), --model flash, reference key-art-03, requested solid #FF00FF magenta background, 1 request, prompt optimize off, watermark off",
+      "source": "image-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), --model flash, reference key-art-03, requested solid #FF00FF magenta background, prompt optimize off, watermark off; request count and manual retries recorded in issue 06",
       "generatedAt": "2026-12-22",
       "processing": {
         "script": "scripts/process-asset.ts",
@@ -866,7 +833,7 @@
       "model": "doubao-seedream-5-0-flash",
       "size": "1024x1024",
       "format": "png",
-      "source": "image-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), --model flash, reference key-art-03, requested solid #FF00FF magenta background, 1 request, prompt optimize off, watermark off",
+      "source": "image-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), --model flash, reference key-art-03, requested solid #FF00FF magenta background, prompt optimize off, watermark off; request count and manual retries recorded in issue 06",
       "generatedAt": "2026-12-22",
       "processing": {
         "script": "scripts/process-asset.ts",
@@ -904,7 +871,7 @@
       "model": "doubao-seedream-5-0-flash",
       "size": "1024x1024",
       "format": "png",
-      "source": "image-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), --model flash, reference key-art-03, requested solid #FF00FF magenta background, 1 request, prompt optimize off, watermark off",
+      "source": "image-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), --model flash, reference key-art-03, requested solid #FF00FF magenta background, prompt optimize off, watermark off; request count and manual retries recorded in issue 06",
       "generatedAt": "2026-12-22",
       "processing": {
         "script": "scripts/process-asset.ts",
@@ -942,7 +909,7 @@
       "model": "doubao-seedream-5-0-flash",
       "size": "1024x1024",
       "format": "png",
-      "source": "image-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), --model flash, reference key-art-03, requested solid #FF00FF magenta background, 1 request, prompt optimize off, watermark off",
+      "source": "image-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), --model flash, reference key-art-03, requested solid #FF00FF magenta background, prompt optimize off, watermark off; request count and manual retries recorded in issue 06",
       "generatedAt": "2026-12-22",
       "processing": {
         "script": "scripts/process-asset.ts",
@@ -953,8 +920,10 @@
         "maxWidth": 48,
         "maxHeight": 16,
         "maxColors": 32,
-        "outputWidth": 40,
-        "outputHeight": 16
+        "outputWidth": 48,
+        "outputHeight": 16,
+        "forcedSize": "48x16",
+        "forcedSizeMethod": "nearest-neighbour-stretch"
       },
       "viewSheet": {
         "files": "views-raw.png",
@@ -975,11 +944,11 @@
         "source": "raw.png",
         "sprite": "sprite.png"
       },
-      "prompt": "参考图1主街旁的木栅栏。单独画一段可以左右无缝拼接的日式木栅栏：正俯视、略带一点立面，两根深棕色立柱分别位于画面最左和最右，中间两道横向木条，左右两端正好落在立柱上，使这一段与下一段并排时能直接接上；木料颜色与参考图1一致，16-bit 像素风，像素颗粒清晰统一。栅栏横向铺满画面宽度，完整居中放在纯洋红色（#FF00FF）纯色背景上，背景完全均匀，无渐变、无纹理、无地面、无投影、无其他物体；轮廓清晰锐利，不要文字、不要 UI、不要边框。",
+      "prompt": "参考图1主街旁的木栅栏。单独画一段可以左右无缝拼接的日式木栅栏，这一段接近正方形：两根深棕色木立柱分别位于画面最左和最右，柱高约占画面高度的 80%；中间两道横向木条，左右两端正好落在立柱上，使这一段与下一段并排时能直接接上；木料颜色与参考图1一致，16-bit 像素风，像素颗粒清晰统一。栅栏占满画面宽度和大部分高度，完整居中放在纯洋红色（#FF00FF）纯色背景上，背景完全均匀，无渐变、无纹理、无地面、无投影、无其他物体；轮廓清晰锐利，不要文字、不要 UI、不要边框。",
       "model": "doubao-seedream-5-0-flash",
       "size": "1024x1024",
       "format": "png",
-      "source": "image-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), --model flash, reference key-art-03, requested solid #FF00FF magenta background, 1 request, prompt optimize off, watermark off",
+      "source": "image-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), --model flash, reference key-art-03, requested solid #FF00FF magenta background, prompt optimize off, watermark off; request count and manual retries recorded in issue 06",
       "generatedAt": "2026-12-22",
       "processing": {
         "script": "scripts/process-asset.ts",
@@ -989,9 +958,10 @@
         "downsample": "nearest",
         "maxWidth": 16,
         "maxHeight": 16,
-        "maxColors": 32,
+        "maxColors": 16,
         "outputWidth": 16,
-        "outputHeight": 7
+        "outputHeight": 8,
+        "tileableEdges": "right-column-copied-from-left"
       }
     },
     {
@@ -1009,7 +979,7 @@
       "model": "doubao-seedream-5-0-flash",
       "size": "1024x1024",
       "format": "png",
-      "source": "image-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), --model flash, reference key-art-03, requested solid #FF00FF magenta background, 1 request, prompt optimize off, watermark off",
+      "source": "image-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), --model flash, reference key-art-03, requested solid #FF00FF magenta background, prompt optimize off, watermark off; request count and manual retries recorded in issue 06",
       "generatedAt": "2026-12-22",
       "processing": {
         "script": "scripts/process-asset.ts",
@@ -1046,7 +1016,7 @@
       "model": "doubao-seedream-5-0-flash",
       "size": "1024x1024",
       "format": "png",
-      "source": "image-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), --model flash, reference key-art-03, requested solid #FF00FF magenta background, 1 request, prompt optimize off, watermark off",
+      "source": "image-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), --model flash, reference key-art-03, requested solid #FF00FF magenta background, prompt optimize off, watermark off; request count and manual retries recorded in issue 06",
       "generatedAt": "2026-12-22",
       "processing": {
         "script": "scripts/process-asset.ts",

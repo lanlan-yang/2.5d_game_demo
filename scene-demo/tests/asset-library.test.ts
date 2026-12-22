@@ -94,6 +94,16 @@ async function readSprite(id: string): Promise<RgbaImage> {
   return decodePng(new Uint8Array(await readFile(join(LIBRARY_DIR, id, "sprite.png"))));
 }
 
+/** 洋红残留判据：离 #FF00FF 足够近才算残留；樱花深粉、枫叶橙红都远在阈值外。 */
+const MAGENTA_RESIDUE_DISTANCE = 80;
+
+function isMagentaResidue(r: number, g: number, b: number): boolean {
+  const dr = r - 255;
+  const dg = g;
+  const db = b - 255;
+  return Math.sqrt(dr * dr + dg * dg + db * db) < MAGENTA_RESIDUE_DISTANCE;
+}
+
 describe("asset library manifest", () => {
   it("keeps every asset's files inside its own directory and only lists files that really exist", async () => {
     const manifest = await readManifest();
@@ -159,7 +169,11 @@ describe("asset library manifest", () => {
       expect(asset.processing?.keyColor, `${expected.id} 底色`).toBe("#FF00FF");
       expect(asset.processing?.cropToOpaque, `${expected.id} 裁透明边`).toBe(true);
       expect(asset.processing?.downsample, `${expected.id} 降采样方式`).toBe("nearest");
-      expect(asset.processing?.maxColors, `${expected.id} 颜色上限`).toBe(32);
+      expect(asset.processing?.maxColors, `${expected.id} 颜色上限`).toBeLessThanOrEqual(32);
+      if (expected.id === "fence-01") {
+        expect(asset.processing?.maxColors, "栅栏用 16 色压掉噪点").toBe(16);
+        expect(asset.processing?.tileableEdges, "栅栏要记录平铺处理").toBeTruthy();
+      }
 
       const [maxWidth, maxHeight] = expected.target.split("x").map(Number);
       expect(asset.processing?.maxWidth, `${expected.id} 最大宽度`).toBe(maxWidth);
@@ -170,6 +184,10 @@ describe("asset library manifest", () => {
       expect(outputHeight, `${expected.id} 输出高度`).toBeGreaterThan(0);
       expect(outputWidth, `${expected.id} 输出超宽`).toBeLessThanOrEqual(maxWidth);
       expect(outputHeight, `${expected.id} 输出超高`).toBeLessThanOrEqual(maxHeight);
+      if (expected.id === "bridge-01") {
+        expect([outputWidth, outputHeight], "木桥必须正好盖住 48×16 的桥位").toEqual([48, 16]);
+        expect(asset.processing?.forcedSize, "木桥记录了强制尺寸").toBe("48x16");
+      }
 
       if (expected.sheet) {
         expect(asset.files.views, `${expected.id} 四视图模型表`).toBe("views-raw.png");
@@ -206,17 +224,25 @@ describe("asset library manifest", () => {
         const g = image.data[i + 1];
         const b = image.data[i + 2];
         colors.add((r << 16) | (g << 8) | b);
-        // 洋红残留的判据：离 #FF00FF 足够近；樱花深粉、枫叶橙红都远在阈值外。
-        const dr = r - 255;
-        const dg = g;
-        const db = b - 255;
-        if (Math.sqrt(dr * dr + dg * dg + db * db) < 80) magenta++;
+        if (isMagentaResidue(r, g, b)) magenta++;
       }
 
       expect(opaque, `${expected.id} 不该是空图`).toBeGreaterThan(0);
       expect(partial, `${expected.id} 不该有半透明杂边`).toBe(0);
       expect(magenta, `${expected.id} 不该有洋红残留`).toBe(0);
       expect(colors.size, `${expected.id} 颜色数`).toBeLessThanOrEqual(32);
+
+      if (expected.id === "fence-01") {
+        // 左右边缘列必须一致，横向平铺时才不会出现接缝色带。
+        for (let y = 0; y < image.height; y++) {
+          const left = (y * image.width) * 4;
+          const right = (y * image.width + image.width - 1) * 4;
+          expect(
+            [...image.data.subarray(right, right + 4)],
+            `fence-01 第 ${y} 行接缝`,
+          ).toEqual([...image.data.subarray(left, left + 4)]);
+        }
+      }
     }
   });
 
@@ -236,10 +262,7 @@ describe("asset library manifest", () => {
       let magenta = 0;
       for (let i = 0; i < image.data.length; i += 4) {
         if (image.data[i + 3] === 0) continue;
-        const dr = image.data[i] - 255;
-        const dg = image.data[i + 1];
-        const db = image.data[i + 2] - 255;
-        if (Math.sqrt(dr * dr + dg * dg + db * db) < 80) magenta++;
+        if (isMagentaResidue(image.data[i], image.data[i + 1], image.data[i + 2])) magenta++;
       }
       expect(magenta / (image.width * image.height), `${expected.id} 模型表要保留洋红底`).toBeGreaterThan(0.4);
     }
