@@ -13,6 +13,7 @@ import {
   TOWN_SQUASH,
 } from "../src/town/constants";
 import { GROUND_MAX_COLORS } from "../src/town/ground-bake";
+import { TOWN_INITIAL_CAMERA } from "../src/town/layout";
 import { createTownScene, renderTown } from "../src/town/scene";
 
 /** 04 票烘焙出来的地面底图第一帧，小镇场景的画面底子。 */
@@ -38,14 +39,14 @@ function countBrokenPixels(pixels: Uint32Array): { fallback: number; transparent
 }
 
 describe("town scene ground", () => {
-  it("creates a 320x180 canvas with squash 0.97 and a camera centred in the map", () => {
+  it("creates a 320x180 canvas with squash 0.97 and a camera starting on the north-bank street", () => {
     const scene = createTownScene();
 
     expect(scene.stage.aw).toBe(LOGICAL_WIDTH);
     expect(scene.stage.ah).toBe(LOGICAL_HEIGHT);
     expect(scene.camera.squash).toBeCloseTo(TOWN_SQUASH, 10);
-    expect(scene.camera.x).toBe(MAP_WIDTH / 2);
-    expect(scene.camera.y).toBe(MAP_HEIGHT / 2);
+    expect(scene.camera.x).toBe(TOWN_INITIAL_CAMERA.x);
+    expect(scene.camera.y).toBe(TOWN_INITIAL_CAMERA.y);
     expect(scene.camera.bounds).toEqual(cameraBoundsForMap());
   });
 

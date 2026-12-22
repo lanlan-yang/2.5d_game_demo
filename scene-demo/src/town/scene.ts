@@ -1,18 +1,19 @@
 import type { RgbaImage, Stage } from "ply2d";
 import { createScene, type Scene } from "ply2d/scene";
+import { createSpriteCache } from "../scene";
 import { cameraBoundsForMap } from "./camera";
 import {
   BACKGROUND_COLOR,
   GROUND_FALLBACK_COLOR,
   LOGICAL_HEIGHT,
   LOGICAL_WIDTH,
-  MAP_HEIGHT,
-  MAP_WIDTH,
   TOWN_SQUASH,
 } from "./constants";
+import { TOWN_INITIAL_CAMERA, TOWN_PLACEMENTS, type TownAssetId } from "./layout";
+import { resolveTownPropSprite, type TownPropImages } from "./props";
 
 /**
- * 建一个 320×180 的俯视小镇骨架：squash 0.97、相机初始落在地图中央、
+ * 建一个 320×180 的俯视小镇骨架：squash 0.97、相机初始落在地图中央的北岸街区、
  * 相机边界卡住地图四边。地面底图由 04 票的烘焙脚本产出，这里只负责按相机位置裁一块画上去。
  */
 export function createTownScene(): Scene {
@@ -21,8 +22,30 @@ export function createTownScene(): Scene {
     squash: TOWN_SQUASH,
   });
   scene.camera.bounds = cameraBoundsForMap();
-  scene.camera.snap(MAP_WIDTH / 2, MAP_HEIGHT / 2);
+  scene.camera.snap(TOWN_INITIAL_CAMERA.x, TOWN_INITIAL_CAMERA.y);
   return scene;
+}
+
+/**
+ * 按 08 票的排版表把 13 件素材摆进场景：每件精灵都按底边中心锚点落地，
+ * 遮挡全部交给 createScene 自带的 y 深度排序，不手工分层。
+ * 传入的贴图按素材 id 索引，四视图小件由 resolveTownPropSprite 决定用体素烘焙版还是单层版。
+ */
+export function populateTownLayout(
+  scene: Scene,
+  sprites: Record<TownAssetId, TownPropImages>,
+): void {
+  for (const placement of TOWN_PLACEMENTS) {
+    const resolved = resolveTownPropSprite(sprites[placement.asset]);
+    scene.add({
+      id: placement.id,
+      cache: createSpriteCache(resolved.image, resolved),
+      x: placement.x,
+      y: placement.y,
+      z: 0,
+      shadow: false,
+    });
+  }
 }
 
 /** 合成一帧：先铺地面底图，再留给后续精灵按深度排序绘制。 */

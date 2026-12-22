@@ -23,7 +23,7 @@ npm run dev
 
 > 逻辑画布：场景的基准像素分辨率 320×180，所有素材尺寸和摆位都按它计算，显示时再整体放大，保证像素边缘锐利不发虚。
 
-俯视小镇是第二个独立入口，打开 <http://localhost:5173/town.html>：逻辑画布 320×180 当**相机**取景框，下面是一张 64×36 格（瓦片 16 像素，1024×576）的**地图**，用 WASD 或方向键平移，相机边界卡在地图内。地面是四帧烘焙好的**地面底图**：草地、石板主街、土路、溪流与岸线全部由 `src/town/ground-paint.ts` 按 `src/town/ground-layout.ts` 的坐标程序化画出，只有水面波纹逐帧移动。旧溪边小景入口保持原样。
+俯视小镇是第二个独立入口，打开 <http://localhost:5173/town.html>：逻辑画布 320×180 当**相机**取景框，下面是一张 64×36 格（瓦片 16 像素，1024×576）的**地图**，用 WASD 或方向键平移，相机边界卡在地图内，初始落在北岸街区。地面是四帧烘焙好的**地面底图**：草地、石板主街、土路、溪流与岸线全部由 `src/town/ground-paint.ts` 按 `src/town/ground-layout.ts` 的坐标程序化画出，只有水面波纹逐帧移动；13 件素材按 `src/town/layout.ts` 的坐标表摆上地图，遮挡靠 ply2d 自带的 y 深度排序。旧溪边小景入口保持原样。
 
 体素小件对比页是第三个入口，打开 <http://localhost:5173/props.html>：上排摆石灯笼、石头、水井、木桥四件的单层 `sprite.png`，下排摆场景实际使用的版本——石头用四视图雕刻后烘焙的体素精灵，其余三件闸门未通过、退回单层；两排同一件按列对齐，直接比较立体感与星露谷观感。
 
@@ -170,6 +170,16 @@ npm run bake:voxel -- --name stone-04
 - 运行时由 `src/town/props.ts` 的 `resolveTownPropSprite` 决定用哪版：`volumeSource` 是 `four-view` 且 `voxel.png` 存在才用体素版，否则退回单层 `sprite.png`，缺四视图或烘焙失败都不会在场景里留空白。`props.html` 就是这套解析的浏览器对比页。
 - 浏览器对比结论（`props.html`，4 倍放大）：石头的单层 `sprite.png` 更接近星露谷观感——尺寸 16×12、灰蓝高光与青苔对比清楚，和周围手绘立面同一套画风；体素烘焙版有真实体积和烘焙阴影，但 8×6×5 体素在 1 像素/体素下只有约 8 像素宽、整体偏暗，画面里读起来像一块小暗石，和单层版的占位差一倍左右。石灯笼、水井、木桥三件闸门未通过，场景里仍是单层版。
 
+### 场景排版与遮挡（08 票）
+
+13 件素材按 `src/town/layout.ts` 的坐标表摆上 1024×576 地图，共 71 个实体：东岸北部主街沿街是瓦顶主屋、木屋、水井、四段栅栏与一盏石灯笼；溪流中段是 48×16 木桥与东西桥头两盏石灯笼；东岸南部樱花道两侧七棵樱花树通向鸟居，鸟居旁两段栅栏、两盏石灯笼；西岸九棵枫树沿小径铺开；绿树 8 棵、灌木 8 丛、石头 8 块、花草 15 簇作为散点。全部靠 `createScene` 自带的 y 深度排序决定前后遮挡，不手工分层；每件精灵锚点统一取底边中心 = 脚下站位点，`src/town/scene.ts` 的 `populateTownLayout` 按表添加实体。
+
+- 溪流、主街、广场、土路与桥位直接引用 `src/town/ground-layout.ts` 的常量：木桥按 `BRIDGE` 底边中心 `(556,286)` 落地，鸟居立在 `SAKURA_PATH` 终点，水井落在 `PLAZA` 内，两栋房屋分列 `MAIN_STREET` 南北。
+- 房屋与树用整格占位（`TileFootprint`，一格 16 像素）保证互不叠穿：两栋房屋、七棵樱花、九棵枫树、八棵绿树共 26 个占位，测试逐格校验不重叠、不出地图、不压溪流与岸线。
+- 初始相机落在北岸街区 `(785, 96)`，一屏能看到两栋房屋、水井、主街与广场；WASD 平移全程地面铺满、不露兜底底色。
+- 石头 `stone-04` 用 07 票的体素烘焙版 `voxel.png`，其余 12 件用单层 `sprite.png`；`src/town/main.ts` 加载 13 件素材后交给 `populateTownLayout`。
+- 测试在 `tests/town-layout.test.ts`：实体 id 与数量符合分区表、占位不叠穿、桥/鸟居/水井/房屋对齐 04 常量、同 x 不同 y 的两件物体渲染顺序随 y 变化、相机斜向扫过全图不露底、东岸樱花粉与西岸枫叶橙的像素抽样。4 倍全图截图留档在 `.screenshots/topdown-town-4x.png`（截图目录不进版本库）。
+
 ### 石头四视图（精灵堆叠实验）
 
 第二块前景石头来自一张 2x2 的四视图模型表 `assets/library/stone-03/views-raw.png`，四个格子依次是顶、侧、前、后视图。处理命令：
@@ -221,8 +231,9 @@ scene-demo/
 │   │   ├── voxel-bake.ts       四件共用的体素烘焙配置、规格表与烘焙函数
 │   │   ├── props.ts            小道具精灵解析：体素烘焙版优先，缺四视图退回单层
 │   │   ├── props-preview.ts    体素小件对比页入口：单层与场景实际版本两排摆放
-│   │   ├── scene.ts            俯视小镇骨架：createScene、地面裁切、每帧合成
-│   │   └── main.ts             俯视小镇浏览器入口：加载四帧地面、显示放大、水面切帧
+│   │   ├── layout.ts           场景排版坐标表：13 件素材的分区、整格占位与站位点
+│   │   ├── scene.ts            俯视小镇骨架：createScene、排版实体、地面裁切、每帧合成
+│   │   └── main.ts             俯视小镇浏览器入口：加载四帧地面与 13 件素材、显示放大、水面切帧
 │   ├── pixelate.ts             像素化纯函数：抠图、最近邻与区域平均缩放、调色板量化
 │   └── style.css               页面样式
 ├── scripts/
@@ -240,7 +251,7 @@ scene-demo/
 │   │   ├── stone-04/           石头：views-raw.png + 四张视图 + 闸门产物 + voxel.png + notes.md
 │   │   └── house-01/           俯视小镇首批 13 件：raw.png + sprite.png，四件另有 views-raw.png
 │   └── manifest.json           素材索引：prompt、模型、尺寸、文件清单、体积来源、处理参数、烘焙记录
-└── tests/                      像素化、场景合成、素材库、页面快照、闸门命令行、体素烘焙测试
+└── tests/                      像素化、场景合成、素材库、页面快照、闸门命令行、体素烘焙、小镇排版测试
 ```
 
 更多背景：术语统一见根目录 [GLOSSARY.md](./GLOSSARY.md)，渲染路线取舍见 [docs/adr/0001-single-layer-sprites-with-one-stacking-experiment.md](./docs/adr/0001-single-layer-sprites-with-one-stacking-experiment.md)，四视图堆叠闸门的定位与产物约定见 [docs/adr/0002-four-view-sprite-stacking-gate.md](./docs/adr/0002-four-view-sprite-stacking-gate.md)，鹅卵石街面的画法与工程取舍（含踩过的坑）见 [docs/research/cobblestone-street.md](./docs/research/cobblestone-street.md)。
