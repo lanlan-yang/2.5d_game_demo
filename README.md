@@ -9,6 +9,7 @@
 - Node.js 22.18 及以上（推荐 24，本项目在 v24.20.0 验证过）
 - npm
 - 跑页面快照测试需要本机装有 Chrome 或 Edge（`playwright-core` 会优先用本机浏览器，不额外下载）
+- 只有跑四视图堆叠闸门才需要 Python 3.12：依赖装在仓库内 `tools/sprite-stacking/.venv/`，没装时 `npm test` 会跳过闸门测试，其余功能不受影响
 
 ## 启动 demo
 
@@ -35,6 +36,7 @@ npm run dev
 | `npm run preview` | 预览打包后的产物 |
 | `npm run process:asset -- <参数>` | 把一张原始单件素材像素化成场景用的精灵 |
 | `npm run process:stone-views -- <参数>` | 把石头四视图模型表拆成四张视图并像素化 |
+| `npm run check:views -- <参数>` | 四视图堆叠闸门：对四视图模型表生成切片条带和检查图 |
 
 ## 重新处理一张素材
 
@@ -57,6 +59,22 @@ npm run process:asset -- --input assets/original/single/tree-02-raw.png --output
 - `--max-colors`：调色板颜色数上限，默认 32
 
 每张素材实际用的参数以 `manifest.json` 里该素材的 `processing` 字段为准，照抄即可。重新处理完成后刷新浏览器就能看到效果。
+
+### 四视图堆叠闸门（切片前检查）
+
+四视图模型表在拆分像素化之前必须先过**堆叠闸门**：用一条固定的命令跑上游 `sprite-stacking` 技能，产出切片条带、检查图和交互式转台，人看过检查图确认四视图一致后才继续。技能副本在 `tools/sprite-stacking/`（记录上游 commit 与 MIT 许可证），Python 依赖装在项目内虚拟环境里，第一次使用先按 `tools/sprite-stacking/UPSTREAM.md` 建好 venv。
+
+```bash
+cd scene-demo
+npm run check:views -- --input assets/original/single/stone-03-views-raw.png --name stone-03 --slices 36
+```
+
+参数说明：
+
+- `--input` / `--name`：2x2 四视图模型表和素材名，必填；输出目录默认 `assets/checks/<素材名>/`，可以用 `--out` 改
+- 其余参数（`--slices`、`--shade`、`--bg-tol` 等）原样转发给上游 `views_to_slices.py`；`--bg-tol` 不传时用 60，因为 AI 生成的洋红底带压缩噪点，上游默认的 28 抠不干净
+- 产物：`slices.png` 切片条带、`check.png` 检查图（四视图 + 8 角度转台 + 1:1 瓦片 + 爆炸图）入版本库；`viewer.html` 交互式转台只本地看，已在 `.gitignore` 里
+- 退出码非零表示闸门失败（文件缺失、视图数量不对、图片为空等），失败只回退这一件素材，不自动重试生成
 
 ### 石头四视图（精灵堆叠实验）
 
@@ -96,12 +114,14 @@ scene-demo/
 │   └── style.css               页面样式
 ├── scripts/
 │   ├── process-asset.ts        像素化命令行工具
-│   └── process-stone-views.ts  石头四视图拆分与像素化工具
+│   ├── process-stone-views.ts  石头四视图拆分与像素化工具
+│   └── check-views.ts          四视图堆叠闸门包装命令
 ├── assets/
 │   ├── original/               原始 AI 素材（整图、单件）
 │   ├── processed/              像素化后的精灵
+│   ├── checks/                 闸门产物：按素材归档的切片条带与检查图
 │   └── manifest.json           素材记录：prompt、模型、尺寸、来源、处理参数
-└── tests/                      像素化、场景合成、页面快照测试
+└── tests/                      像素化、场景合成、页面快照、闸门命令行测试
 ```
 
-更多背景：术语统一见根目录 [GLOSSARY.md](./GLOSSARY.md)，渲染路线取舍见 [docs/adr/0001-single-layer-sprites-with-one-stacking-experiment.md](./docs/adr/0001-single-layer-sprites-with-one-stacking-experiment.md)。
+更多背景：术语统一见根目录 [GLOSSARY.md](./GLOSSARY.md)，渲染路线取舍见 [docs/adr/0001-single-layer-sprites-with-one-stacking-experiment.md](./docs/adr/0001-single-layer-sprites-with-one-stacking-experiment.md)，四视图堆叠闸门的定位与产物约定见 [docs/adr/0002-four-view-sprite-stacking-gate.md](./docs/adr/0002-four-view-sprite-stacking-gate.md)。

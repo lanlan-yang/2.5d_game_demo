@@ -1,3 +1,6 @@
 .env
 ply2d/
 .screenshots/
+# 堆叠闸门的项目内虚拟环境，按 tools/sprite-stacking/requirements.txt 重建
+tools/sprite-stacking/.venv/
+__pycache__/

@@ -1,0 +1,88 @@
+import { spawn } from "node:child_process";
+import { existsSync } from "node:fs";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterAll, describe, expect, it } from "vitest";
+import { decodePng } from "ply2d/importers/png";
+
+/** scene-demo/ 目录，测试里的相对路径都从它出发。 */
+const SCENE_DIR = fileURLToPath(new URL("..", import.meta.url));
+/** 仓库根目录，堆叠闸门的技能副本和虚拟环境在它下面。 */
+const REPO_ROOT = resolve(SCENE_DIR, "..");
+const GATE_DIR = join(REPO_ROOT, "tools", "sprite-stacking");
+/** 闸门脚本固定用项目内虚拟环境，找不到就整组跳过，不让没装 Python 的机器挂掉 `npm test`。 */
+const VENV_PYTHON = join(GATE_DIR, ".venv", process.platform === "win32" ? "Scripts/python.exe" : "bin/python");
+/** 现有的石头四视图模型表，2x2 排布、洋红底，是第一件真实闸门素材。 */
+const STONE_VIEWS = join(SCENE_DIR, "assets", "original", "single", "stone-03-views-raw.png");
+
+interface GateResult {
+  code: number | null;
+  output: string;
+}
+
+/** 直接 spawn 包装命令，只看它对外暴露的退出码和输出。 */
+function runGate(args: string[]): Promise<GateResult> {
+  return new Promise((resolveRun, rejectRun) => {
+    const child = spawn(process.execPath, [join(SCENE_DIR, "scripts", "check-views.ts"), ...args], {
+      cwd: SCENE_DIR,
+    });
+    let output = "";
+    child.stdout.on("data", (chunk: Buffer) => (output += chunk.toString()));
+    child.stderr.on("data", (chunk: Buffer) => (output += chunk.toString()));
+    child.on("error", rejectRun);
+    child.on("close", (code) => resolveRun({ code, output }));
+  });
+}
+
+describe.skipIf(!existsSync(VENV_PYTHON))("check:views 命令行闸门", () => {
+  let outputDir = "";
+
+  afterAll(async () => {
+    if (outputDir) await rm(outputDir, { recursive: true, force: true });
+  });
+
+  it("用石头四视图模型表跑出切片条带、检查图和转台页面", { timeout: 120_000 }, async () => {
+    outputDir = await mkdtemp(join(tmpdir(), "sprite-gate-"));
+    const result = await runGate([
+      "--input",
+      STONE_VIEWS,
+      "--name",
+      "stone-03",
+      "--out",
+      outputDir,
+      "--slices",
+      "36",
+      "--bg-tol",
+      "60",
+    ]);
+
+    expect(result.code, result.output).toBe(0);
+
+    const strip = await decodePng(new Uint8Array(await readFile(join(outputDir, "slices.png"))));
+    expect(strip.width % 36, "切片条带宽度应能被切片数整除").toBe(0);
+    expect(strip.width / 36).toBeGreaterThan(0);
+    expect(strip.height).toBeGreaterThan(0);
+
+    const check = await decodePng(new Uint8Array(await readFile(join(outputDir, "check.png"))));
+    expect(check.width).toBeGreaterThan(0);
+    expect(check.height).toBeGreaterThan(0);
+    expect(check.data.length).toBeGreaterThan(4 * 100 * 100);
+
+    expect(existsSync(join(outputDir, "viewer.html"))).toBe(true);
+  });
+
+  it("输入文件不存在时以非零退出码失败", { timeout: 120_000 }, async () => {
+    const result = await runGate([
+      "--input",
+      join(SCENE_DIR, "assets", "original", "single", "no-such-views.png"),
+      "--name",
+      "ghost",
+      "--out",
+      join(tmpdir(), "sprite-gate-missing"),
+    ]);
+
+    expect(result.code).not.toBe(0);
+  });
+});

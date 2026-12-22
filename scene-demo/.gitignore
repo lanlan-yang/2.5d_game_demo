@@ -1,2 +1,4 @@
 node_modules/
 dist/
+# 闸门产出的交互式转台是几百 KB 的自包含 HTML，只本地看，不进版本库
+assets/checks/**/viewer.html
