@@ -87,6 +87,8 @@ npm run process:stone-views -- --input assets/original/single/stone-03-views-raw
 
 `--size` 依次是体素体积的宽、深、高；四个视图会分别变成顶 30×20、侧 20×11、前/后 30×11。`src/scene.ts` 的 `createPixelScene` 收到 `stoneViews` 时，用 ply2d 的 `carveFourViews` 雕刻成体素，再按场景俯角烘焙成一张普通像素精灵替换 `stone-02`；不传 `stoneViews`、四视图加载失败或雕刻抛错时都会退回原来的单层石头，主场景其余精灵不受影响（`src/main.ts` 对实验单独加载并降级）。
 
+> 闸门判定：这块石头的四视图在 02 验收里被判**不通过**——SIDE 与 TOP/FRONT 的深度、高度比例差 19% / 11%，前/后视图在雕刻网格里被横向拉伸约 31%（08 烘焙用的 30×11 网格更狠，约 77%）。检查图见 `assets/checks/stone-03/check.png`；现有精灵仍留在场景里，去留由 `.scratch/sprite-stacking-gate/issues/03-revert-or-keep-stone-03.md` 决定。
+
 ### 重新生成原始 AI 图（可选）
 
 上两节是从已有的原始图重新做像素化。如果连原始 AI 图都要重出，走本机的 `byted-ark-seedream-skill`，它不在 demo 的 npm 脚本里：
