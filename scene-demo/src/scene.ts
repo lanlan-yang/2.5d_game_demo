@@ -17,7 +17,7 @@ export const SCENE_SQUASH = 0.68;
 /** 场景底色：清晨柔和绿意；环境底图铺满后只作为兜底。 */
 export const BACKGROUND_COLOR = packRgba(206, 230, 196);
 
-/** 远景山丘底边在逻辑画布上的屏幕纵坐标；下半部分会被草地遮住，形成前后层次。 */
+/** 远景山丘底边（含该行）在逻辑画布上的屏幕纵坐标；下半部分会被草地遮住，形成前后层次。 */
 export const HILLS_BOTTOM_Y = 90;
 
 /** 大树单件在场景里的世界横坐标（锚点为树根中心）。 */
@@ -38,7 +38,7 @@ export const WATER_FRAME_INTERVAL_MS = 333;
 /** 溪水帧实体 id 前缀。 */
 const WATER_ID_PREFIX = "water-";
 
-/** 环境底图三层精灵：天空、远景山丘、草地地面，都垫在树和溪水之后。 */
+/** 环境背景层精灵：天空、远景山丘、草地，都垫在树和溪水之后。 */
 export interface EnvironmentSprites {
   sky: RgbaImage;
   hills: RgbaImage;
@@ -111,6 +111,7 @@ export function createPixelScene(
     squash: SCENE_SQUASH,
   });
   addBackdrop(scene, "sky-01", environment.sky, 0, 0);
+  // 山丘底边行号含端点，所以上边缘 = 底边 - 高度 + 1；底边以下的部分会被草地遮住。
   addBackdrop(scene, "hills-01", environment.hills, 0, HILLS_BOTTOM_Y - environment.hills.height + 1);
   addBackdrop(scene, "grass-01", environment.grass, 0, LOGICAL_HEIGHT - environment.grass.height);
   scene.add({

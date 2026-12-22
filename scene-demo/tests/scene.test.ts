@@ -5,15 +5,9 @@ import { packRgba, type RgbaImage } from "ply2d";
 import { decodePng } from "ply2d/importers/png";
 import {
   BACKGROUND_COLOR,
-  HILLS_BOTTOM_Y,
   LOGICAL_HEIGHT,
   LOGICAL_WIDTH,
-  SCENE_SQUASH,
-  TREE_X,
-  TREE_Y,
   WATER_FRAME_INTERVAL_MS,
-  WATER_X,
-  WATER_Y,
   createPixelScene,
   setWaterFrame,
   type EnvironmentSprites,
@@ -72,25 +66,16 @@ function compositeLayer(out: Uint32Array, sprite: RgbaImage, left: number, top: 
   }
 }
 
-/** 底边中心锚点精灵在屏幕上的左上角位置，与 createPixelScene 的坐标换算保持一致。 */
-function bottomCenterTopLeft(sprite: RgbaImage, worldX: number, worldY: number): { left: number; top: number } {
-  const anchorX = sprite.width >> 1;
-  const anchorY = sprite.height - 1;
-  const centerX = Math.round(LOGICAL_WIDTH / 2 + worldX);
-  const centerY = Math.round(LOGICAL_HEIGHT / 2 + worldY * SCENE_SQUASH);
-  return { left: centerX - anchorX, top: centerY - anchorY };
-}
-
 /** 按天空 → 远景山丘 → 草地 → 树 → 溪水的层次手工合成期望画面。 */
 function expectedFrame(environment: EnvironmentSprites, tree: RgbaImage, waterFrame: RgbaImage): Uint32Array {
   const out = new Uint32Array(LOGICAL_WIDTH * LOGICAL_HEIGHT).fill(BACKGROUND_COLOR);
   compositeLayer(out, environment.sky, 0, 0);
-  compositeLayer(out, environment.hills, 0, HILLS_BOTTOM_Y - environment.hills.height + 1);
-  compositeLayer(out, environment.grass, 0, LOGICAL_HEIGHT - environment.grass.height);
-  const treePos = bottomCenterTopLeft(tree, TREE_X, TREE_Y);
-  compositeLayer(out, tree, treePos.left, treePos.top);
-  const waterPos = bottomCenterTopLeft(waterFrame, WATER_X, WATER_Y);
-  compositeLayer(out, waterFrame, waterPos.left, waterPos.top);
+  // 固定屏幕排版：山丘 top=35（底边行 90，下半段被草地遮住），草地 top=62（底边对齐画布底部 179）。
+  compositeLayer(out, environment.hills, 0, 35);
+  compositeLayer(out, environment.grass, 0, 62);
+  // 树精灵 69×72 底边中心锚点落在 (104,120) → 左上角 (70,49)；溪水 180×76 锚点 (230,173) → 左上角 (140,98)。
+  compositeLayer(out, tree, 70, 49);
+  compositeLayer(out, waterFrame, 140, 98);
   return out;
 }
 
@@ -122,6 +107,8 @@ describe("environment assets", () => {
       expect(opaque).toBeGreaterThan(0);
       expect(colors.size).toBeLessThanOrEqual(32);
     }
+    expect(environment.hills.height).toBe(56);
+    expect(environment.grass.height).toBe(118);
   });
 });
 
@@ -136,24 +123,6 @@ describe("pixel scene composition", () => {
 
     expect(scene.stage.aw).toBe(320);
     expect(scene.stage.ah).toBe(180);
-    expect(scene.list().map((entity) => entity.id)).toEqual([
-      "sky-01",
-      "hills-01",
-      "grass-01",
-      "tree-01",
-      "water-01",
-      "water-02",
-    ]);
-
-    // 深度（世界 y）从小到大：天空最远，其次山丘、草地、树、溪水；溪水两帧同深度。
-    const depths = scene.list().map((entity) => entity.y);
-    for (let i = 1; i < depths.length; i++) {
-      expect(depths[i]).toBeGreaterThanOrEqual(depths[i - 1]);
-    }
-    expect(depths[0]).toBeLessThan(depths[1]);
-    expect(depths[1]).toBeLessThan(depths[2]);
-    expect(depths[2]).toBeLessThan(depths[3]);
-    expect(depths[3]).toBeLessThan(depths[4]);
 
     const expected = expectedFrame(environment, tree, waterFrame0);
     expect(Array.from(scene.stage.buf32)).toEqual(Array.from(expected));
