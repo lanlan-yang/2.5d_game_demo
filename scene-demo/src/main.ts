@@ -20,7 +20,6 @@ import {
   LOGICAL_HEIGHT,
   LOGICAL_WIDTH,
   WATER_FRAME_INTERVAL_MS,
-  applyPointerParallax,
   createPixelScene,
   setWaterFrame,
   stepPlantSway,
@@ -42,15 +41,31 @@ async function loadSprite(url: string): Promise<RgbaImage> {
   return { width: canvas.width, height: canvas.height, data: pixels.data };
 }
 
-/** 找到页面画布，把画布内部像素锁在 320×180，按 4 倍显示，并让 ply2d 场景合成结果上屏。 */
+/**
+ * 按窗口大小挑画布的显示尺寸：优先用不超过 4 倍的整数倍保证像素锐利；
+ * 窗口比 4 倍还小时降一档；连 1 倍都放不下才退回等比缩小，避免画面被裁切。
+ */
+function fitCanvas(canvas: HTMLCanvasElement): void {
+  const fitW = Math.floor(window.innerWidth / LOGICAL_WIDTH);
+  const fitH = Math.floor(window.innerHeight / LOGICAL_HEIGHT);
+  const integerScale = Math.min(DISPLAY_SCALE, fitW, fitH);
+  const scale =
+    integerScale >= 1
+      ? integerScale
+      : Math.min(window.innerWidth / LOGICAL_WIDTH, window.innerHeight / LOGICAL_HEIGHT);
+  canvas.style.width = `${Math.floor(LOGICAL_WIDTH * scale)}px`;
+  canvas.style.height = `${Math.floor(LOGICAL_HEIGHT * scale)}px`;
+}
+
+/** 找到页面画布，把画布内部像素锁在 320×180，按窗口大小等比放大显示，并让 ply2d 场景合成结果上屏。 */
 async function mountScene(): Promise<void> {
   const canvas = document.querySelector<HTMLCanvasElement>("#scene");
   if (!canvas) throw new Error("找不到 #scene 画布");
 
   canvas.width = LOGICAL_WIDTH;
   canvas.height = LOGICAL_HEIGHT;
-  canvas.style.width = `${LOGICAL_WIDTH * DISPLAY_SCALE}px`;
-  canvas.style.height = `${LOGICAL_HEIGHT * DISPLAY_SCALE}px`;
+  fitCanvas(canvas);
+  window.addEventListener("resize", () => fitCanvas(canvas));
 
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("浏览器不支持 2D 画布");
@@ -110,21 +125,11 @@ async function mountScene(): Promise<void> {
     ctx.putImageData(image, 0, 0);
   };
 
-  // 鼠标相对画布中心的归一化位置驱动多层视差，超界由 applyPointerParallax 夹回 ±1。
-  window.addEventListener("pointermove", (event) => {
-    const rect = canvas.getBoundingClientRect();
-    applyPointerParallax(
-      scene,
-      (event.clientX - (rect.left + rect.width / 2)) / (rect.width / 2),
-      (event.clientY - (rect.top + rect.height / 2)) / (rect.height / 2),
-    );
-  });
-
   setWaterFrame(scene, currentFrame);
   drawFrame();
   canvas.dataset.sceneReady = "true";
 
-  // 一个轻量动画循环同时驱动轻动效：溪水按固定间隔切帧，植物按时间微摆，鼠标视差只改实体偏移。
+  // 一个轻量动画循环同时驱动轻动效：溪水按固定间隔切帧，植物按时间切换弯曲帧。
   let lastTimeMs = 0;
   let elapsedSeconds = 0;
   let nextWaterSwitchMs = performance.now() + WATER_FRAME_INTERVAL_MS;
@@ -137,7 +142,7 @@ async function mountScene(): Promise<void> {
       setWaterFrame(scene, currentFrame);
       nextWaterSwitchMs = nowMs + WATER_FRAME_INTERVAL_MS;
     }
-    // stepPlantSway 会结算摆动并重新合成当前鼠标视差偏移。
+    // stepPlantSway 只切换预烘焙弯曲帧，不改实体位置。
     stepPlantSway(scene, elapsedSeconds, dt);
     drawFrame();
     window.requestAnimationFrame(animate);

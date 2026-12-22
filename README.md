@@ -1,0 +1,80 @@
+# ply2d 像素场景研究
+
+用 AI 文生图生成像素素材，再用 ply2d 的场景合成能力摆成一屏 320×180 的像素小景：清晨柔和绿意的溪流、草地、花草和树木，在浏览器里按 4 倍放大显示。`ply2d/` 目录是上游仓库的克隆，只作参考源码，不在其中改动。
+
+场景 demo 工程在 `scene-demo/` 下，使用 Vite + TypeScript，依赖从 npm 安装的 `ply2d@0.1.1`。
+
+## 环境要求
+
+- Node.js 22.18 及以上（推荐 24，本项目在 v24.20.0 验证过）
+- npm
+- 跑页面快照测试需要本机装有 Chrome 或 Edge（`playwright-core` 会优先用本机浏览器，不额外下载）
+
+## 启动 demo
+
+```bash
+cd scene-demo
+npm install
+npm run dev
+```
+
+打开终端里打印的地址（默认是 <http://localhost:5173/>），页面中央就是 320×180 逻辑画布按 4 倍放大后的 1280×720 像素场景。溪水会持续在两帧之间切换流动。
+
+> 逻辑画布：场景的基准像素分辨率 320×180，所有素材尺寸和摆位都按它计算，显示时再整体放大，保证像素边缘锐利不发虚。
+
+## 常用命令
+
+以下命令都在 `scene-demo/` 目录下执行：
+
+| 命令 | 作用 |
+| --- | --- |
+| `npm run dev` | 启动本地开发服务器，浏览器实时预览场景 |
+| `npm test` | 跑全部测试：素材像素化、场景逐像素合成、无头浏览器页面快照 |
+| `npm run typecheck` | TypeScript 类型检查 |
+| `npm run build` | 类型检查并打包到 `scene-demo/dist/` |
+| `npm run preview` | 预览打包后的产物 |
+| `npm run process:asset -- <参数>` | 把一张原始单件素材像素化成场景用的精灵 |
+
+## 重新处理一张素材
+
+素材分两种：**整图**只用来看整体风格和构图，不直接进场景；**单件**是透明背景的单张物体图，像素化后成为场景里的一个**精灵**。
+
+原始单件放在 `scene-demo/assets/original/single/`，处理后的精灵放在 `scene-demo/assets/processed/<分类>/`，每张素材的 prompt、模型、尺寸和处理参数都记在 `scene-demo/assets/manifest.json` 里。
+
+以重新处理 `tree-02` 为例：
+
+```bash
+cd scene-demo
+npm run process:asset -- --input assets/original/single/tree-02-raw.png --output assets/processed/tree/tree-02.png --key ff00ff --tolerance 48 --max-width 52 --max-height 52 --max-colors 32
+```
+
+参数说明：
+
+- `--input` / `--output`：输入的原始图和输出的处理后精灵，可以重复多组，按顺序一一对应（溪水两帧可以一次处理两张）
+- `--key` / `--tolerance`：抠掉纯色背景的底色（6 位十六进制）和容差；不需要抠图时省略
+- `--max-width` / `--max-height`：最近邻缩放到这个框内，裁掉透明边
+- `--max-colors`：调色板颜色数上限，默认 32
+
+每张素材实际用的参数以 `manifest.json` 里该素材的 `processing` 字段为准，照抄即可。重新处理完成后刷新浏览器就能看到效果。
+
+重新生成原始 AI 图不在 demo 启动流程里：它调用本机的 `byted-ark-seedream-skill` 脚本，API Key 只从本地 `.env` 的 `ARK_API_KEY` 读取（已被 `.gitignore` 忽略，不要写进代码或文档），每次请求只出 1 张、不自动重试。具体来源见 `manifest.json` 各素材的 `source` 字段。
+
+## 目录结构
+
+```
+scene-demo/
+├── index.html                  页面入口，含 320×180 的 #scene 画布
+├── src/
+│   ├── scene.ts                场景合成：精灵摆位、前后遮挡、溪水帧切换
+│   ├── main.ts                 浏览器入口：加载精灵、按 4 倍显示、定时切帧
+│   ├── pixelate.ts             像素化纯函数：抠图、最近邻缩放、调色板量化
+│   └── style.css               页面样式
+├── scripts/process-asset.ts    像素化命令行工具
+├── assets/
+│   ├── original/               原始 AI 素材（整图、单件）
+│   ├── processed/              像素化后的精灵
+│   └── manifest.json           素材记录：prompt、模型、尺寸、来源、处理参数
+└── tests/                      像素化、场景合成、页面快照测试
+```
+
+更多背景：术语统一见根目录 [GLOSSARY.md](./GLOSSARY.md)，渲染路线取舍见 [docs/adr/0001-single-layer-sprites-with-one-stacking-experiment.md](./docs/adr/0001-single-layer-sprites-with-one-stacking-experiment.md)。

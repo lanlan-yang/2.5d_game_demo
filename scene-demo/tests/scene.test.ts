@@ -7,9 +7,7 @@ import {
   BACKGROUND_COLOR,
   LOGICAL_HEIGHT,
   LOGICAL_WIDTH,
-  SCENE_SQUASH,
   WATER_FRAME_INTERVAL_MS,
-  applyPointerParallax,
   createPixelScene,
   setWaterFrame,
   stepPlantSway,
@@ -110,6 +108,23 @@ function compositeLayer(out: Uint32Array, sprite: RgbaImage, left: number, top: 
   }
 }
 
+/** 把精灵左右翻转，用来拼出场景里接在溪流左端的镜像副本。 */
+function mirrorOf(sprite: RgbaImage): RgbaImage {
+  const { width, height } = sprite;
+  const data = new Uint8ClampedArray(sprite.data.length);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const from = (y * width + x) * 4;
+      const to = (y * width + (width - 1 - x)) * 4;
+      data[to] = sprite.data[from];
+      data[to + 1] = sprite.data[from + 1];
+      data[to + 2] = sprite.data[from + 2];
+      data[to + 3] = sprite.data[from + 3];
+    }
+  }
+  return { width, height, data };
+}
+
 /**
  * 按天空 → 远景山丘 → 草地 → 溪水 → 花草 → 灌木 → 树 → 前景石头的层次手工合成期望画面。
  * 屏幕坐标全部写成固定值，不复用场景代码里的摆位公式。
@@ -119,7 +134,9 @@ function expectedFrame(sprites: SceneSprites, waterFrame: RgbaImage): Uint32Arra
   compositeLayer(out, sprites.sky, 0, 0);
   compositeLayer(out, sprites.hills, 0, 35);
   compositeLayer(out, sprites.grass, 0, 62);
-  compositeLayer(out, waterFrame, 130, 61);
+  // 溪流横贯画面：原帧右端伸出画布外，左端由镜像副本接上，两端都不出现竖直硬切口。
+  compositeLayer(out, mirrorOf(waterFrame), -30, 61);
+  compositeLayer(out, waterFrame, 150, 61);
   // 花草丛（按底边从高到低绘制）：clump-03 → clump-01 → clump-02。
   compositeLayer(out, sprites.clumps[2], 208, 126);
   compositeLayer(out, sprites.clumps[0], 34, 126);
@@ -244,7 +261,9 @@ describe("pixel scene composition", () => {
 
     const scene = createPixelScene(sprites);
     expect(scene.get("water-01")?.visible).toBe(true);
+    expect(scene.get("water-01b")?.visible).toBe(true);
     expect(scene.get("water-02")?.visible).toBe(false);
+    expect(scene.get("water-02b")?.visible).toBe(false);
 
     setWaterFrame(scene, 0);
     scene.render();
@@ -252,7 +271,9 @@ describe("pixel scene composition", () => {
 
     setWaterFrame(scene, 1);
     expect(scene.get("water-01")?.visible).toBe(false);
+    expect(scene.get("water-01b")?.visible).toBe(false);
     expect(scene.get("water-02")?.visible).toBe(true);
+    expect(scene.get("water-02b")?.visible).toBe(true);
     scene.render();
     const snap1 = new Uint32Array(scene.stage.buf32);
 
@@ -260,8 +281,7 @@ describe("pixel scene composition", () => {
     expect(Array.from(snap0)).toEqual(Array.from(expectedFrame(sprites, waterFrame0)));
     expect(Array.from(snap1)).toEqual(Array.from(expectedFrame(sprites, waterFrame1)));
 
-    // 溪水精灵底边中心锚点落在 (220,136)，180×76 的左上角即 (130,61)。
-    const originX = 130;
+    // 溪流底边中心落在 (240,136)，76 像素高的精灵上边缘在 y=61，两帧共用同一竖直区间。
     const originY = 61;
 
     let changed = 0;
@@ -269,12 +289,34 @@ describe("pixel scene composition", () => {
       for (let x = 0; x < LOGICAL_WIDTH; x++) {
         if (snap0[y * LOGICAL_WIDTH + x] === snap1[y * LOGICAL_WIDTH + x]) continue;
         changed++;
-        const insideWater =
-          x >= originX && x < originX + waterFrame0.width && y >= originY && y < originY + waterFrame0.height;
+        const insideWater = y >= originY && y < originY + waterFrame0.height;
         expect(insideWater).toBe(true);
       }
     }
     expect(changed).toBeGreaterThan(500);
+  });
+
+  it("keeps the stream running past both canvas edges without a straight cut", async () => {
+    const sprites = await loadSceneSprites();
+    const scene = createPixelScene(sprites);
+    setWaterFrame(scene, 0);
+    scene.render();
+
+    // 水面是偏蓝的像素：B 通道明显高于 R，且整体够亮。packRgba 低位起依次是 R、G、B、A。
+    const isWater = (color: number): boolean => {
+      const r = color & 0xff;
+      const b = (color >>> 16) & 0xff;
+      return b > 140 && b > r + 40;
+    };
+
+    let leftEdgeRows = 0;
+    let rightEdgeRows = 0;
+    for (let y = 0; y < LOGICAL_HEIGHT; y++) {
+      if (isWater(scene.stage.buf32[y * LOGICAL_WIDTH])) leftEdgeRows++;
+      if (isWater(scene.stage.buf32[y * LOGICAL_WIDTH + LOGICAL_WIDTH - 1])) rightEdgeRows++;
+    }
+    expect(leftEdgeRows, "溪流左端延伸到画布外").toBeGreaterThan(10);
+    expect(rightEdgeRows, "溪流右端延伸到画布外").toBeGreaterThan(10);
   });
 
   it("keeps the water frame interval within 2 to 4 fps", () => {
@@ -286,22 +328,48 @@ describe("pixel scene composition", () => {
 
 describe("light motion", () => {
   const PLANT_IDS = ["clump-01", "clump-02", "clump-03", "bush-01", "tree-01", "tree-02", "tree-03"];
-  const STILL_IDS = ["sky-01", "hills-01", "grass-01", "water-01", "water-02", "stone-01", "stone-02"];
+  const STILL_IDS = [
+    "sky-01",
+    "hills-01",
+    "grass-01",
+    "water-01",
+    "water-01b",
+    "water-02",
+    "water-02b",
+    "stone-01",
+    "stone-02",
+  ];
 
-  it("sways grass and trees by whole-pixel offsets while keeping baked sprite caches untouched", async () => {
+  it("bends grass and trees from fixed roots by switching prebaked sway frames", async () => {
     const sprites = await loadSceneSprites();
     const scene = createPixelScene(sprites);
     scene.render();
     const restFrame = Array.from(scene.stage.buf32);
 
     const base = new Map(
-      scene.list().map((entity) => [entity.id, { x: entity.x, y: entity.y, cache: entity.cache }]),
+      scene.list().map((entity) => [entity.id, { x: entity.x, y: entity.y, cache: entity.cache, yaw: entity.yaw }]),
     );
-    const maxShift = new Map(PLANT_IDS.map((id) => [id, 0]));
+    const seenYaw = new Map(PLANT_IDS.map((id) => [id, new Set<number>()]));
     let sawRenderedMove = false;
+    let sawRootAnchoredBend = false;
     const dt = 1 / 60;
 
-    // 步进 12 秒，覆盖各种风相位，确认每株植物都摆过、幅度很克制。
+    // clump-01 位于 (34,126)，28×17，与其它植物不重叠，适合逐像素检查根部不动、上部弯曲。
+    const clump = sprites.clumps[0];
+    const clumpLeft = 34;
+    const clumpTop = 126;
+    const clumpRootY = clumpTop + clump.height - 1;
+    let rootLocalX = 0;
+    for (let x = 0; x < clump.width; x++) {
+      if (clump.data[((clump.height - 1) * clump.width + x) * 4 + 3] > 0) {
+        rootLocalX = x;
+        break;
+      }
+    }
+    const rootPixelIndex = clumpRootY * LOGICAL_WIDTH + clumpLeft + rootLocalX;
+    const restRootColor = restFrame[rootPixelIndex];
+
+    // 步进 12 秒，覆盖各种风相位，确认每株植物都弯过、幅度很克制，且不再整体平移。
     for (let step = 1; step <= 60 * 12; step++) {
       stepPlantSway(scene, step * dt, dt);
       for (const id of PLANT_IDS) {
@@ -310,93 +378,47 @@ describe("light motion", () => {
         expect(entity, id).toBeDefined();
         expect(start, id).toBeDefined();
         if (!entity || !start) continue;
-        const dx = entity.x - start.x;
-        expect(Number.isInteger(dx), `${id} 横向偏移取整`).toBe(true);
-        expect(Math.abs(dx), `${id} 摆幅`).toBeLessThanOrEqual(2);
+        // 微摆靠切换预烘焙弯曲帧，实体位置不动，缓存对象也不重建。
+        expect(entity.x, `${id} 不再整体横移`).toBe(start.x);
         expect(entity.y, `${id} 纵向不动`).toBe(start.y);
-        // 只改实体摆位，不重建或重画烘焙好的精灵缓存。
         expect(entity.cache, `${id} 缓存复用`).toBe(start.cache);
-        maxShift.set(id, Math.max(maxShift.get(id) ?? 0, Math.abs(dx)));
+        expect(Number.isFinite(entity.yaw), `${id} 弯曲帧有效`).toBe(true);
+        seenYaw.get(id)?.add(Number(entity.yaw.toFixed(5)));
       }
       for (const id of STILL_IDS) {
         const entity = scene.get(id);
         const start = base.get(id);
         expect(entity?.x, `${id} 不摆动`).toBe(start?.x);
         expect(entity?.y, `${id} 不摆动`).toBe(start?.y);
+        expect(entity?.yaw, `${id} 不摆动`).toBe(start?.yaw);
       }
-      if (!sawRenderedMove && PLANT_IDS.some((id) => scene.get(id)?.x !== base.get(id)?.x)) {
-        scene.render();
-        expect(Array.from(scene.stage.buf32), "微摆要反映到渲染结果").not.toEqual(restFrame);
-        sawRenderedMove = true;
+      if (!sawRootAnchoredBend) {
+        const clumpEntity = scene.get("clump-01");
+        if (clumpEntity && clumpEntity.yaw !== 0) {
+          scene.render();
+          let upperChanged = false;
+          for (let y = clumpTop; y < clumpRootY && !upperChanged; y++) {
+            for (let x = clumpLeft - 2; x <= clumpLeft + clump.width + 1; x++) {
+              if (scene.stage.buf32[y * LOGICAL_WIDTH + x] !== restFrame[y * LOGICAL_WIDTH + x]) {
+                upperChanged = true;
+                break;
+              }
+            }
+          }
+          if (upperChanged) {
+            expect(scene.stage.buf32[rootPixelIndex], "根部像素固定").toBe(restRootColor);
+            expect(Array.from(scene.stage.buf32), "微摆要反映到渲染结果").not.toEqual(restFrame);
+            sawRootAnchoredBend = true;
+            sawRenderedMove = true;
+          }
+        }
       }
     }
 
     for (const id of PLANT_IDS) {
-      expect(maxShift.get(id), `${id} 至少摆动 1 像素`).toBeGreaterThanOrEqual(1);
+      expect(seenYaw.get(id)?.size ?? 0, `${id} 至少切换过 3 个弯曲帧`).toBeGreaterThanOrEqual(3);
     }
+    expect(sawRootAnchoredBend).toBe(true);
     expect(sawRenderedMove).toBe(true);
-  });
-
-  it("shifts layers by different whole-pixel amounts under pointer parallax", async () => {
-    const sprites = await loadSceneSprites();
-    const scene = createPixelScene(sprites);
-    const groups: Array<[readonly string[], number]> = [
-      [["sky-01", "hills-01", "grass-01"], 0],
-      [["water-01", "water-02"], 1],
-      [PLANT_IDS, 2],
-      [["stone-01", "stone-02"], 3],
-    ];
-    const base = new Map(scene.list().map((entity) => [entity.id, { x: entity.x, y: entity.y }]));
-
-    // 鼠标在画布左侧：越靠前的层向右（正方向）移动越多，背景不动。
-    applyPointerParallax(scene, -1, 0);
-    for (const [ids, expectedShift] of groups) {
-      for (const id of ids) {
-        const entity = scene.get(id);
-        const start = base.get(id);
-        expect(entity?.x, `${id} 横向视差`).toBe((start?.x ?? NaN) + expectedShift);
-        expect(entity?.y, `${id} 纵向不动`).toBe(start?.y);
-      }
-    }
-
-    // 渲染结果里，最前景石头整体右移 3 像素：stone-02 左上角从 (198,163) 移到 (201,163)。
-    scene.render();
-    const stone = sprites.stones[1];
-    const localX = 2;
-    const localY = 8;
-    const sample = (localY * stone.width + localX) * 4;
-    const stoneColor = packRgba(
-      stone.data[sample],
-      stone.data[sample + 1],
-      stone.data[sample + 2],
-      stone.data[sample + 3],
-    );
-    expect(scene.stage.buf32[(163 + localY) * LOGICAL_WIDTH + (198 + 3 + localX)]).toBe(stoneColor);
-    const skySampleLeft = scene.stage.buf32[5 * LOGICAL_WIDTH + 5];
-
-    // 鼠标在画布右侧：各层反向移动 1/2/3 像素，背景仍不动。
-    applyPointerParallax(scene, 1, 0);
-    scene.render();
-    for (const [ids, expectedShift] of groups) {
-      for (const id of ids) {
-        expect(scene.get(id)?.x, `${id} 反向视差`).toBe((base.get(id)?.x ?? NaN) - expectedShift);
-      }
-    }
-    expect(scene.stage.buf32[(163 + localY) * LOGICAL_WIDTH + (198 - 3 + localX)]).toBe(stoneColor);
-    expect(scene.stage.buf32[5 * LOGICAL_WIDTH + 5]).toBe(skySampleLeft);
-
-    // 超界输入夹回 ±1；鼠标移到上边缘时，近景植被和石头竖移 1 屏幕像素，背景和溪水不动。
-    applyPointerParallax(scene, 5, -5);
-    const stoneStart = base.get("stone-02");
-    const stoneEntity = scene.get("stone-02");
-    const clumpStart = base.get("clump-01");
-    const clumpEntity = scene.get("clump-01");
-    if (!stoneStart || !stoneEntity || !clumpStart || !clumpEntity) throw new Error("找不到近景实体");
-    expect(stoneEntity.x - stoneStart.x).toBe(-3);
-    expect((stoneEntity.y - stoneStart.y) * SCENE_SQUASH).toBeCloseTo(1, 10);
-    expect(clumpEntity.x - clumpStart.x).toBe(-2);
-    expect((clumpEntity.y - clumpStart.y) * SCENE_SQUASH).toBeCloseTo(1, 10);
-    expect(scene.get("sky-01")?.y).toBe(base.get("sky-01")?.y);
-    expect(scene.get("water-01")?.y).toBe(base.get("water-01")?.y);
   });
 });
