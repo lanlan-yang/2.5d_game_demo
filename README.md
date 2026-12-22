@@ -74,7 +74,7 @@ npm run check:views -- --input assets/original/single/stone-03-views-raw.png --n
 - `--input` / `--name`：2x2 四视图模型表和素材名，必填；输出目录默认 `assets/checks/<素材名>/`，可以用 `--out` 改
 - 其余参数（`--slices`、`--shade`、`--bg-tol` 等）原样转发给上游 `views_to_slices.py`；`--bg-tol` 不传时用 60，因为 AI 生成的洋红底带压缩噪点，上游默认的 28 抠不干净
 - 产物：`slices.png` 切片条带、`check.png` 检查图（四视图 + 8 角度转台 + 1:1 瓦片 + 爆炸图）入版本库；`viewer.html` 交互式转台只本地看（石头这一件约 150 KB），已在 `scene-demo/.gitignore` 里排除
-- 退出码非零表示闸门失败（文件缺失、视图数量不对、图片为空等），失败只回退这一件素材，不自动重试生成
+- 退出码非零表示闸门失败（文件缺失、视图数量不对、图片为空等），失败不推进该素材的像素化、雕刻和入场景，也不自动重试生成；已经入了场才被判定不通过的道具按工单记录处理（目前只有一块石头，见下一节）
 
 ### 石头四视图（精灵堆叠实验）
 
@@ -87,7 +87,7 @@ npm run process:stone-views -- --input assets/original/single/stone-03-views-raw
 
 `--size` 依次是体素体积的宽、深、高；四个视图会分别变成顶 30×20、侧 20×11、前/后 30×11。`src/scene.ts` 的 `createPixelScene` 收到 `stoneViews` 时，用 ply2d 的 `carveFourViews` 雕刻成体素，再按场景俯角烘焙成一张普通像素精灵替换 `stone-02`；不传 `stoneViews`、四视图加载失败或雕刻抛错时都会退回原来的单层石头，主场景其余精灵不受影响（`src/main.ts` 对实验单独加载并降级）。
 
-> 闸门判定：这块石头的四视图在 02 验收里被判**不通过**——SIDE 与 TOP/FRONT 的深度、高度比例差 19% / 11%，前/后视图在雕刻网格里被横向拉伸约 31%（08 烘焙用的 30×11 网格更狠，约 77%），检查图见 `assets/checks/stone-03/check.png`。03 已决定**保留**这块实验石头：它在 `manifest.json` 里本来就标 `status: experiment`，作用是验证「四视图 → 雕刻 → 烘焙 → 入场景」这条链路，四视图加载或雕刻失败会自动退回单层 `stone-02`。它不是合格样例，以后新增四视图道具仍要重新生成并过闸门。
+> 闸门判定：这块石头的四视图在 02 验收里被判**不通过**（SIDE 与 TOP/FRONT 的深度、高度比例差 19% / 11%，前/后视图在 08 的 30×11 网格里横向多放大约 77%，检查图见 `assets/checks/stone-03/check.png`）。03 决定**保留**它作为「四视图 → 雕刻 → 烘焙 → 入场景」链路可行的实验证据，这是对「失败不推进」规则的一次显式例外；代价、边界和为什么是例外见 [`.scratch/sprite-stacking-gate/issues/03-revert-or-keep-stone-03.md`](./.scratch/sprite-stacking-gate/issues/03-revert-or-keep-stone-03.md)。
 
 ### 重新生成原始 AI 图（可选）
 
