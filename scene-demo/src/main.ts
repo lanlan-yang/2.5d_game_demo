@@ -13,6 +13,10 @@ import clump2Url from "../assets/processed/clump/clump-02.png";
 import clump3Url from "../assets/processed/clump/clump-03.png";
 import stone1Url from "../assets/processed/stone/stone-01.png";
 import stone2Url from "../assets/processed/stone/stone-02.png";
+import stoneTopUrl from "../assets/processed/stone/stone-03-top.png";
+import stoneSideUrl from "../assets/processed/stone/stone-03-side.png";
+import stoneFrontUrl from "../assets/processed/stone/stone-03-front.png";
+import stoneBackUrl from "../assets/processed/stone/stone-03-back.png";
 import waterFrame1Url from "../assets/processed/water/water-01.png";
 import waterFrame2Url from "../assets/processed/water/water-02.png";
 import {
@@ -83,6 +87,10 @@ async function mountScene(): Promise<void> {
     clump3,
     stone1,
     stone2,
+    stoneTop,
+    stoneSide,
+    stoneFront,
+    stoneBack,
     water1,
     water2,
   ] = await Promise.all([
@@ -98,6 +106,10 @@ async function mountScene(): Promise<void> {
     loadSprite(clump3Url),
     loadSprite(stone1Url),
     loadSprite(stone2Url),
+    loadSprite(stoneTopUrl),
+    loadSprite(stoneSideUrl),
+    loadSprite(stoneFrontUrl),
+    loadSprite(stoneBackUrl),
     loadSprite(waterFrame1Url),
     loadSprite(waterFrame2Url),
   ]);
@@ -110,6 +122,8 @@ async function mountScene(): Promise<void> {
     bush,
     clumps: [clump1, clump2, clump3],
     stones: [stone1, stone2],
+    // 石头堆叠实验：第二块石头用四视图雕刻出的立体精灵替换；移除这行就退回单层石头。
+    stoneStack: { top: stoneTop, side: stoneSide, front: stoneFront, back: stoneBack },
     waterFrames,
   });
 

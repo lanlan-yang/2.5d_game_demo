@@ -1,6 +1,6 @@
 # ply2d 像素场景研究
 
-用 AI 文生图生成像素素材，再用 ply2d 的场景合成能力摆成一屏 320×180 的像素小景：清晨柔和绿意的溪流、草地、花草和树木，在浏览器里按 4 倍放大显示。`ply2d/` 目录是上游仓库的克隆，只作参考源码，不在其中改动。
+用 AI 文生图生成像素素材，再用 ply2d 的场景合成能力摆成一屏 320×180 的像素小景：清晨柔和绿意的溪流、草地、花草和树木，在浏览器里按 4 倍放大显示。第二块前景石头另外做了一次**精灵堆叠**实验：用顶、侧、前、后四视图雕刻成体素，再烘焙成普通精灵放进场景。`ply2d/` 目录是上游仓库的克隆，只作参考源码，不在其中改动。
 
 场景 demo 工程在 `scene-demo/` 下，使用 Vite + TypeScript，依赖从 npm 安装的 `ply2d@0.1.1`。
 
@@ -34,6 +34,7 @@ npm run dev
 | `npm run build` | 类型检查并打包到 `scene-demo/dist/` |
 | `npm run preview` | 预览打包后的产物 |
 | `npm run process:asset -- <参数>` | 把一张原始单件素材像素化成场景用的精灵 |
+| `npm run process:stone-views -- <参数>` | 把石头四视图模型表拆成四张视图并像素化 |
 
 ## 重新处理一张素材
 
@@ -57,6 +58,17 @@ npm run process:asset -- --input assets/original/single/tree-02-raw.png --output
 
 每张素材实际用的参数以 `manifest.json` 里该素材的 `processing` 字段为准，照抄即可。重新处理完成后刷新浏览器就能看到效果。
 
+### 石头四视图（精灵堆叠实验）
+
+第二块前景石头来自一张 2x2 的四视图模型表 `assets/original/single/stone-03-views-raw.png`，四个格子依次是顶、侧、前、后视图。处理命令：
+
+```bash
+cd scene-demo
+npm run process:stone-views -- --input assets/original/single/stone-03-views-raw.png --name stone-03 --size 30x20x11 --output-dir assets/processed/stone --key ff00ff --tolerance 48 --max-colors 32
+```
+
+`--size` 依次是体素体积的宽、深、高；四个视图会分别变成顶 30×20、侧 20×11、前/后 30×11。`src/scene.ts` 的 `createPixelScene` 收到 `stoneStack` 时，用 ply2d 的 `carveFourViews` 雕刻成体素，再按场景俯角烘焙成一张普通像素精灵替换 `stone-02`；不传 `stoneStack` 就退回原来的单层石头，主场景其余精灵不受影响。
+
 重新生成原始 AI 图不在 demo 启动流程里：它调用本机的 `byted-ark-seedream-skill` 脚本，API Key 只从本地 `.env` 的 `ARK_API_KEY` 读取（已被 `.gitignore` 忽略，不要写进代码或文档），每次请求只出 1 张、不自动重试。具体来源见 `manifest.json` 各素材的 `source` 字段。
 
 ## 目录结构
@@ -70,6 +82,7 @@ scene-demo/
 │   ├── pixelate.ts             像素化纯函数：抠图、最近邻缩放、调色板量化
 │   └── style.css               页面样式
 ├── scripts/process-asset.ts    像素化命令行工具
+├── scripts/process-stone-views.ts  石头四视图拆分与像素化工具
 ├── assets/
 │   ├── original/               原始 AI 素材（整图、单件）
 │   ├── processed/              像素化后的精灵

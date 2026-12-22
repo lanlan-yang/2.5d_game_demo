@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { packRgba, type RgbaImage } from "ply2d";
 import { decodePng } from "ply2d/importers/png";
+import type { FourViews } from "ply2d/importers/carve";
 import {
   BACKGROUND_COLOR,
   LOGICAL_HEIGHT,
@@ -29,6 +30,13 @@ const SPRITE_PATHS = {
   stone2: "../assets/processed/stone/stone-02.png",
   water1: "../assets/processed/water/water-01.png",
   water2: "../assets/processed/water/water-02.png",
+} as const;
+
+const STONE_VIEW_PATHS = {
+  top: "../assets/processed/stone/stone-03-top.png",
+  side: "../assets/processed/stone/stone-03-side.png",
+  front: "../assets/processed/stone/stone-03-front.png",
+  back: "../assets/processed/stone/stone-03-back.png",
 } as const;
 
 const MANIFEST_PATH = fileURLToPath(new URL("../assets/manifest.json", import.meta.url));
@@ -85,6 +93,16 @@ async function loadSceneSprites(): Promise<SceneSprites> {
     stones: [stone1, stone2],
     waterFrames: [water1, water2],
   };
+}
+
+async function loadStoneViews(): Promise<FourViews> {
+  const [top, side, front, back] = await Promise.all([
+    loadSpriteFrom(STONE_VIEW_PATHS.top),
+    loadSpriteFrom(STONE_VIEW_PATHS.side),
+    loadSpriteFrom(STONE_VIEW_PATHS.front),
+    loadSpriteFrom(STONE_VIEW_PATHS.back),
+  ]);
+  return { top, side, front, back };
 }
 
 /** 把一张精灵按屏幕左上角坐标叠到期望画面上，只覆盖非透明像素。 */
@@ -224,6 +242,10 @@ describe("manifest completeness", () => {
       "clump-03",
       "stone-01",
       "stone-02",
+      "stone-03-top",
+      "stone-03-side",
+      "stone-03-front",
+      "stone-03-back",
     ]) {
       expect(ids, `manifest 缺少 ${required}`).toContain(required);
     }
@@ -420,5 +442,77 @@ describe("light motion", () => {
     }
     expect(sawRootAnchoredBend).toBe(true);
     expect(sawRenderedMove).toBe(true);
+  });
+});
+
+describe("stone sprite stacking experiment", () => {
+  it("keeps the four carved views transparent and within the 32-color palette", async () => {
+    const views = await loadStoneViews();
+    const expectedSizes: Array<[string, RgbaImage, number, number]> = [
+      ["top", views.top, 30, 20],
+      ["side", views.side, 20, 11],
+      ["front", views.front, 30, 11],
+      ["back", views.back, 30, 11],
+    ];
+    for (const [view, image, width, height] of expectedSizes) {
+      expect(image.width, `${view} 宽度`).toBe(width);
+      expect(image.height, `${view} 高度`).toBe(height);
+      let transparent = 0;
+      let opaque = 0;
+      const colors = new Set<number>();
+      for (let i = 0; i < image.data.length; i += 4) {
+        if (image.data[i + 3] === 0) {
+          transparent++;
+        } else {
+          opaque++;
+          colors.add((image.data[i] << 16) | (image.data[i + 1] << 8) | image.data[i + 2]);
+        }
+      }
+      expect(opaque, `${view} 非透明像素`).toBeGreaterThan(0);
+      expect(transparent, `${view} 透明通道`).toBeGreaterThan(0);
+      expect(colors.size, `${view} 颜色数`).toBeLessThanOrEqual(32);
+    }
+  });
+
+  it("bakes the carved volume into the second stone sprite without touching other sprites", async () => {
+    const sprites = await loadSceneSprites();
+    const stoneStack = await loadStoneViews();
+
+    const baseline = createPixelScene(sprites);
+    baseline.render();
+    const baselineFrame = new Uint32Array(baseline.stage.buf32);
+
+    const scene = createPixelScene({ ...sprites, stoneStack });
+    scene.render();
+
+    // 立体石头替换第二块单层石头，其余精灵 id 不变。
+    expect(scene.get("stone-02")).toBeUndefined();
+    const stacked = scene.get("stone-02-stack");
+    expect(stacked).toBeDefined();
+    expect(stacked?.cache).toBeDefined();
+    expect(stacked?.volume).toBeUndefined();
+
+    // 用缓存精灵的跨度算出立体石头实际覆盖的屏幕矩形；石头摆位底边中心是 (214,178)。
+    // 旧单层石头和新立体石头形状不同，比较区域取两者的并集，避免把旧石头露出的边缘算成“其他精灵”。
+    const span = stacked!.cache!.get(0);
+    expect(span.px.length, "立体石头非透明像素").toBeGreaterThan(200);
+    const oldSpan = baseline.get("stone-02")!.cache!.get(0);
+    const x0 = 214 + Math.min(span.minDx, oldSpan.minDx) - 1;
+    const x1 = 214 + Math.max(span.maxDx, oldSpan.maxDx) + 1;
+    const y0 = 178 + Math.min(span.minDy, oldSpan.minDy) - 1;
+    const y1 = 178 + Math.max(span.maxDy, oldSpan.maxDy) + 1;
+
+    let outsideChanges = 0;
+    let insideChanges = 0;
+    for (let y = 0; y < LOGICAL_HEIGHT; y++) {
+      for (let x = 0; x < LOGICAL_WIDTH; x++) {
+        const i = y * LOGICAL_WIDTH + x;
+        if (scene.stage.buf32[i] === baselineFrame[i]) continue;
+        if (x >= x0 && x <= x1 && y >= y0 && y <= y1) insideChanges++;
+        else outsideChanges++;
+      }
+    }
+    expect(outsideChanges, "石头以外的精灵不受影响").toBe(0);
+    expect(insideChanges, "石头区域被立体精灵替换").toBeGreaterThan(100);
   });
 });
