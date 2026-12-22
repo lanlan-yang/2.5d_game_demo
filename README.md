@@ -23,6 +23,8 @@ npm run dev
 
 > 逻辑画布：场景的基准像素分辨率 320×180，所有素材尺寸和摆位都按它计算，显示时再整体放大，保证像素边缘锐利不发虚。
 
+俯视小镇是第二个独立入口，打开 <http://localhost:5173/town.html>：逻辑画布 320×180 当**相机**取景框，下面是一张 64×36 格（瓦片 16 像素，1024×576）的**地图**，用 WASD 或方向键平移，相机边界卡在地图内。这一版的地面还是纯色占位加瓦片网格线，只用来确认相机能走、边界卡得住；地面底图在后续工单里换。旧溪边小景入口保持原样。
+
 ## 常用命令
 
 以下命令都在 `scene-demo/` 目录下执行：
@@ -108,10 +110,18 @@ node scripts/generate.js --model doubao-seedream-5-0-flash --prompt "<照抄 man
 
 ```
 scene-demo/
-├── index.html                  页面入口，含 320×180 的 #scene 画布
+├── index.html                  溪边小景入口，含 320×180 的 #scene 画布
+├── town.html                   俯视小镇入口，同样一块 320×180 画布，脚本走 src/town/
+├── vite.config.ts              两个页面入口的打包配置
 ├── src/
 │   ├── scene.ts                场景合成：精灵摆位、遮挡、溪水切帧、石头堆叠实验烘焙
 │   ├── main.ts                 浏览器入口：加载精灵、按 4 倍显示、定时切帧
+│   ├── town/
+│   │   ├── constants.ts        逻辑画布、地图格数、squash、平移速度与地面占位色
+│   │   ├── camera.ts           世界↔屏幕换算、相机边界、WASD 平移步进
+│   │   ├── input.ts            WASD 与方向键输入，失焦/指针离开窗口时清空
+│   │   ├── scene.ts            俯视小镇骨架：createScene、地面占位、每帧合成
+│   │   └── main.ts             俯视小镇浏览器入口：显示放大与动画循环
 │   ├── pixelate.ts             像素化纯函数：抠图、最近邻缩放、调色板量化
 │   └── style.css               页面样式
 ├── scripts/
