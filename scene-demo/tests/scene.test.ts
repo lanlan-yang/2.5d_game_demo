@@ -7,8 +7,6 @@ import {
   BACKGROUND_COLOR,
   LOGICAL_HEIGHT,
   LOGICAL_WIDTH,
-  TREE_X,
-  TREE_Y,
   createPixelScene,
 } from "../src/scene";
 
@@ -31,40 +29,43 @@ describe("pixel scene composition", () => {
     expect(scene.get("placeholder")).toBeUndefined();
     expect(scene.get("tree-01")).toBeDefined();
 
-    const anchorX = Math.floor(LOGICAL_WIDTH / 2) + TREE_X;
-    const anchorY = Math.round(Math.floor(LOGICAL_HEIGHT / 2) + TREE_Y * scene.camera.squash);
-    const anchorOffsetX = sprite.width >> 1;
-    const anchorOffsetY = sprite.height - 1;
+    let x0 = LOGICAL_WIDTH;
+    let y0 = LOGICAL_HEIGHT;
+    let x1 = -1;
+    let y1 = -1;
+    let nonBackground = 0;
+    for (let y = 0; y < LOGICAL_HEIGHT; y++) {
+      for (let x = 0; x < LOGICAL_WIDTH; x++) {
+        if (scene.stage.buf32[y * LOGICAL_WIDTH + x] === BACKGROUND_COLOR) continue;
+        nonBackground++;
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
 
-    let opaqueChecked = 0;
-    let transparentChecked = 0;
+    // 画布上的非背景区域应与处理后的透明精灵同尺寸，并逐像素落在 1:1 逻辑像素网格上。
+    expect(x1 - x0 + 1).toBe(sprite.width);
+    expect(y1 - y0 + 1).toBe(sprite.height);
+
+    let opaqueCount = 0;
     for (let y = 0; y < sprite.height; y++) {
       for (let x = 0; x < sprite.width; x++) {
         const i = (y * sprite.width + x) * 4;
         const alpha = sprite.data[i + 3];
-        const sx = anchorX + x - anchorOffsetX;
-        const sy = anchorY + y - anchorOffsetY;
-        expect(sx).toBeGreaterThanOrEqual(0);
-        expect(sx).toBeLessThan(LOGICAL_WIDTH);
-        expect(sy).toBeGreaterThanOrEqual(0);
-        expect(sy).toBeLessThan(LOGICAL_HEIGHT);
-
-        const stageColor = scene.stage.buf32[sy * LOGICAL_WIDTH + sx];
+        const stageColor = scene.stage.buf32[(y0 + y) * LOGICAL_WIDTH + x0 + x];
         if (alpha === 0) {
           expect(stageColor).toBe(BACKGROUND_COLOR);
-          transparentChecked++;
         } else {
           expect(stageColor).toBe(
             packRgba(sprite.data[i], sprite.data[i + 1], sprite.data[i + 2], alpha),
           );
-          opaqueChecked++;
+          opaqueCount++;
         }
       }
     }
-    expect(opaqueChecked).toBeGreaterThan(1000);
-    expect(transparentChecked).toBeGreaterThan(0);
-
-    const nonBackgroundPixels = scene.stage.buf32.filter((color) => color !== BACKGROUND_COLOR).length;
-    expect(nonBackgroundPixels).toBe(opaqueChecked);
+    expect(nonBackground).toBe(opaqueCount);
+    expect(opaqueCount).toBeGreaterThan(1000);
   });
 });

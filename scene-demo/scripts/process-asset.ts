@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import type { RgbaImage } from "ply2d";
 import { decodePng, encodePng } from "ply2d/importers/png";
-import { opaqueBounds, pixelateSprite, type RgbColor } from "../src/pixelate.ts";
+import { opaqueBounds, pixelateSprite, rgbKey, type RgbColor } from "../src/pixelate.ts";
 
 interface CliOptions {
   input: string;
@@ -81,7 +81,7 @@ function opaqueColorCount(image: RgbaImage): number {
   const colors = new Set<number>();
   for (let i = 0; i < image.data.length; i += 4) {
     if (image.data[i + 3] === 0) continue;
-    colors.add((image.data[i] << 16) | (image.data[i + 1] << 8) | image.data[i + 2]);
+    colors.add(rgbKey(image.data[i], image.data[i + 1], image.data[i + 2]));
   }
   return colors.size;
 }

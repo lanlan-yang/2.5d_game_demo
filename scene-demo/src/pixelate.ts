@@ -6,6 +6,11 @@ export interface RgbColor {
   b: number;
 }
 
+/** 把 RGB 压成 24 位整数键，便于按颜色去重与缓存。 */
+export function rgbKey(r: number, g: number, b: number): number {
+  return (r << 16) | (g << 8) | b;
+}
+
 export interface SpriteBounds {
   x0: number;
   y0: number;
@@ -142,19 +147,13 @@ export function downsampleNearest(image: RgbaImage, width: number, height: numbe
   return { width, height, data };
 }
 
-interface ColorEntry {
-  r: number;
-  g: number;
-  b: number;
-}
-
 interface ColorBox {
-  entries: ColorEntry[];
+  entries: RgbColor[];
   range: number;
   channel: "r" | "g" | "b";
 }
 
-function makeBox(entries: ColorEntry[]): ColorBox {
+function makeBox(entries: RgbColor[]): ColorBox {
   let minR = 255, maxR = 0, minG = 255, maxG = 0, minB = 255, maxB = 0;
   for (const entry of entries) {
     if (entry.r < minR) minR = entry.r;
@@ -173,7 +172,7 @@ function makeBox(entries: ColorEntry[]): ColorBox {
   return { entries, range: spans[0][1], channel: spans[0][0] };
 }
 
-function averageColor(entries: ColorEntry[]): ColorEntry {
+function averageColor(entries: RgbColor[]): RgbColor {
   let r = 0, g = 0, b = 0;
   for (const entry of entries) {
     r += entry.r;
@@ -192,13 +191,13 @@ export function quantizeColors(image: RgbaImage, maxColors: number): RgbaImage {
   if (!Number.isInteger(maxColors) || maxColors < 1) {
     throw new RangeError(`maxColors 必须是正整数，收到 ${maxColors}`);
   }
-  const opaque: ColorEntry[] = [];
+  const opaque: RgbColor[] = [];
   const unique = new Set<number>();
   for (let i = 0; i < image.data.length; i += 4) {
     if (image.data[i + 3] === 0) continue;
     const r = image.data[i], g = image.data[i + 1], b = image.data[i + 2];
     opaque.push({ r, g, b });
-    unique.add((r << 16) | (g << 8) | b);
+    unique.add(rgbKey(r, g, b));
   }
   if (unique.size <= maxColors) return copyImage(image);
 
@@ -221,12 +220,12 @@ export function quantizeColors(image: RgbaImage, maxColors: number): RgbaImage {
   }
 
   const palette = boxes.map((box) => averageColor(box.entries));
-  const lookup = new Map<number, ColorEntry>();
+  const lookup = new Map<number, RgbColor>();
   const result = copyImage(image);
   for (let i = 0; i < result.data.length; i += 4) {
     if (result.data[i + 3] === 0) continue;
     const r = result.data[i], g = result.data[i + 1], b = result.data[i + 2];
-    const key = (r << 16) | (g << 8) | b;
+    const key = rgbKey(r, g, b);
     let mapped = lookup.get(key);
     if (!mapped) {
       let best = palette[0];
