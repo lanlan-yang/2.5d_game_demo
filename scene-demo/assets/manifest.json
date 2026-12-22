@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "keyArt": "key-art-01",
+  "assets": [
+    {
+      "id": "key-art-01",
+      "type": "key-art",
+      "file": "original/key-art/key-art-01.png",
+      "status": "canonical",
+      "prompt": "16-bit 像素风游戏场景整图，俯视 3/4 视角（略带俯角的斜俯视），清晨柔和光线与薄雾，整体柔和绿意色调。一条蜿蜒的小溪从画面左上流向右下，贯穿整个画面，水面有浅色像素高光；小溪两岸是青翠草地，点缀着白色、黄色、粉色的小野花；左侧有一棵枝叶茂密的大树和几丛灌木，右侧草坡开阔，散落几棵小树与灌木。像素颗粒清晰统一，复古 16-bit 游戏美术风格，无文字，无 UI，无角色，完整单屏场景。",
+      "model": "doubao-seedream-5-0-flash",
+      "size": "1920x1080",
+      "format": "png",
+      "source": "text-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), 1 request, prompt optimize off, watermark off",
+      "generatedAt": "2026-12-22"
+    },
+    {
+      "id": "key-art-02",
+      "type": "key-art",
+      "file": "original/key-art/key-art-02.png",
+      "status": "not-selected",
+      "prompt": "16-bit 像素风游戏场景整图，俯视 3/4 视角（略带俯角的斜俯视），清晨日出后的柔和暖光与淡淡薄雾，主色调是清新的草绿与溪水蓝绿。一条 S 形蜿蜒小溪从画面上方中间一路曲折流向下边缘，贯穿整个画面，水面有浅色像素波光；小溪两岸是茂密草地和成片野花，点缀白色、黄色、淡粉色小花；小溪左右各有一棵高大茂盛的大树，远处草坡散落几丛灌木和小树，前景有石头与草丛。像素颗粒清晰统一，复古 16-bit 游戏美术风格，无文字，无 UI，无角色，完整单屏场景。",
+      "model": "doubao-seedream-5-0-flash",
+      "size": "1920x1080",
+      "format": "png",
+      "source": "text-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), 1 request, prompt optimize off, watermark off",
+      "generatedAt": "2026-12-22"
+    }
+  ]
+}
