@@ -26,15 +26,15 @@ export const WATER_FRAME_INTERVAL_MS = 333;
 /** 溪水帧实体 id 前缀。 */
 const WATER_ID_PREFIX = "water-";
 
-/** 场景中使用的全部精灵素材，按 manifest 的素材 id 顺序传入。 */
+/** 场景中使用的全部精灵素材；trees/clumps/stones 依次对应 tree-01..03、clump-01..03、stone-01..02。 */
 export interface SceneSprites {
   sky: RgbaImage;
   hills: RgbaImage;
   grass: RgbaImage;
-  trees: RgbaImage[];
+  trees: [RgbaImage, RgbaImage, RgbaImage];
   bush: RgbaImage;
-  clumps: RgbaImage[];
-  stones: RgbaImage[];
+  clumps: [RgbaImage, RgbaImage, RgbaImage];
+  stones: [RgbaImage, RgbaImage];
   waterFrames: RgbaImage[];
 }
 
