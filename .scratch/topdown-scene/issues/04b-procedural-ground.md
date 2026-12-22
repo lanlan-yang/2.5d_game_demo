@@ -23,3 +23,4 @@
 - 2026-12-22 数字：四帧各 30 色（上限 64），全不透明；水面之外的像素在四帧之间逐像素一致；帧间变化占全图约 0.6%–1.5%（只在溪流范围内）；噪点指标（偏离 3×3 中值 >16）约 9%，主要来自草叶尖和路缘硬边，远低于 AI 样张那两成。
 - 2026-12-22 验证：`tests/ground-bake.test.ts` 10 条全绿（其中确定性那条 20 秒，因为要烘两遍四帧），`tests/town-scene.test.ts` 换成读 `ground-0.png`，`tests/asset-library.test.ts` 放开「地面必须有 prompt」并改查 `processing`；`npm run typecheck`、`npm test`（63 条）、`npm run build` 通过。无头浏览器打开 `town.html`，控制台无报错，4 倍截图在 `.screenshots/topdown-procedural-center-4x.png`、`topdown-procedural-street-4x.png`、`topdown-procedural-stream-4x.png`。
 - 2026-12-22 废弃产物：`assets/library/ground-01/` 下的 `raw.png`（AI 地表样张）、`tile.png`（无缝样张）、`ground.png`（单帧底图）已删除，manifest 的 `ground-01` 只列四帧，prompt / model / size 一并去掉。
+- 2026-12-22 后续调色（[05](./05-key-art-style-lock.md)）：定稿整图 `key-art-03` 出来后，草地偏橄榄绿、溪水偏藏蓝与整图差得明显，按研究者定的「以整图为基准」把草地 7 档、水面 6 档、土路 3 档换成从整图同色系按亮度分位抽的值，四帧重烘（仍是 30 色，水面之外逐像素不变等断言全部保持）。画法与布局没动，改动只在 `ground-paint.ts` / `ground-bake.ts` 的调色常量。

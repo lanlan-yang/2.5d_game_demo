@@ -57,7 +57,7 @@ npm run dev
 | `slices.png`、`check.png` | 堆叠闸门的切片条带与检查图，只有过了闸门的道具才有 |
 | `notes.md` | 本地生成记录：闸门判定、重建命令、例外说明，可选 |
 
-manifest 里每条素材的 `files` 列出自己目录内每个产物的文件名，`volumeSource` 记体积来源（`four-view` / `voxel` / `sprite`，整图与地面底图不填）。第一版的素材已经整库迁进来，`migratedFrom` 保留迁移前的平铺路径，随时能对上老位置；俯视小镇首批 13 件先落 `status: planned` 的占位条目，`files` 为空，素材在生成工单里填（目录已经在本地建好，随产物一起入库）。
+manifest 里每条素材的 `files` 列出自己目录内每个产物的文件名，`volumeSource` 记体积来源（`four-view` / `voxel` / `sprite`，整图与地面底图不填）。整图条目用 `scene` 区分属于哪个场景（`pixel-scene` / `topdown-town`），每个场景只有一张 `status: canonical` 的定稿整图；定稿整图另外带 `palette`，草地、水面、屋顶、木料、樱花、枫叶六组色值都在里面，06 票逐件对色照抄它，取值方法与区域说明记在同目录 `notes.md`。第一版的素材已经整库迁进来，`migratedFrom` 保留迁移前的平铺路径，随时能对上老位置；俯视小镇首批 13 件先落 `status: planned` 的占位条目，`files` 为空，素材在生成工单里填（目录已经在本地建好，随产物一起入库）。
 
 ### 地面底图烘焙
 
@@ -70,7 +70,7 @@ npm run bake:ground
 ```
 
 - 溪流、主街、广场、土路、桥位的坐标写在 `src/town/ground-layout.ts`，单位是地图像素，08 票的排版直接引用同一份常量；木桥 `BRIDGE` 是 48×16 的桥面，横跨 2.5 格宽的溪流，桥头对准东岸广场下来的土路。
-- 画法常量与调色板集中在 `src/town/ground-paint.ts`：草地 7 档绿 + 小花 4 色 + 溪水 6 色 + 岸线 4 色 + 碎石 2 色，加上 `ground-bake.ts` 里的石板 4 色与土路 3 色，整图约 30 色，上限 64。所有随机都走 `src/town/noise.ts` 的坐标哈希，不碰 `Math.random`，同一份参数重跑逐像素一致。
+- 画法常量与调色板集中在 `src/town/ground-paint.ts`：草地 7 档绿 + 小花 4 色 + 溪水 6 色 + 岸线 4 色 + 碎石 2 色，加上 `ground-bake.ts` 里的石板 4 色与土路 3 色，整图约 30 色，上限 64。草地、水面与土路的色调是从定稿整图 `key-art-03` 的同色系里按亮度分位抽出来的（来源记在 manifest 的 `processing.toneSource` 与 `assets/library/key-art-03/notes.md`），改色板就得重跑 `npm run bake:ground` 并把四帧一起提交。所有随机都走 `src/town/noise.ts` 的坐标哈希，不碰 `Math.random`，同一份参数重跑逐像素一致。
 - 水面的波光是沿流向的短笔（4–8 像素一段、断口不等长），每帧整体推进「段长 / 帧数」= 3.5 像素，四帧走完一段就无缝循环；岸线内缘只向内收，桥面永远盖得住水面。
 - `tests/ground-bake.test.ts` 会比对两次烘焙结果与库里提交的四帧，并断言「水面之外逐像素不变、水面之内确实在动」；改画法或布局常量后记得重跑 `npm run bake:ground`。
 - 命令行只收一个目录参数；帧数、帧间隔、调色板是地面专用参数，写在 `src/town/ground-bake.ts`、`src/town/ground-paint.ts` 与 `src/town/constants.ts` 的常量里，不开放成命令行开关。为什么地面最终改成全程序化，见 [docs/adr/0004-procedural-ground.md](./docs/adr/0004-procedural-ground.md)。
@@ -170,6 +170,7 @@ scene-demo/
 ├── assets/
 │   ├── library/                素材库：一件一个目录，目录名就是素材 id
 │   │   ├── tree-01/            raw.png + sprite.png
+│   │   ├── key-art-03/         俯视小镇定稿整图 raw.png + notes.md（色板与地面调色记录）
 │   │   ├── ground-01/          ground-0.png … ground-3.png（4 帧水面动画）
 │   │   ├── stone-03/           views-raw.png + 四张视图 + 闸门产物 + notes.md
 │   │   └── house-01/           俯视小镇首批 13 件：本地先建空目录 + 占位条目，产物在生成工单里填

@@ -45,15 +45,20 @@ const PLANNED_IDS = [
   "flower-01",
 ];
 
+/** 俯视小镇整图必须抄出的六组色板，06 票逐件对色时按这六组查漂移。 */
+const TOWN_PALETTE_GROUPS = ["grass", "water", "roof", "wood", "sakura", "maple"];
+
 interface AssetEntry {
   id: string;
   type: string;
   status: string;
+  scene?: string;
   volumeSource?: string;
   targetSize?: string;
   prompt?: string;
   model?: string;
   size?: string;
+  palette?: Record<string, string[]>;
   files: Record<string, string>;
   processing?: Record<string, unknown>;
   migratedFrom?: Record<string, string>;
@@ -144,5 +149,34 @@ describe("asset library manifest", () => {
       expect(asset.model, `${asset.id} model`).toBeTruthy();
       expect(asset.size, `${asset.id} size`).toBeTruthy();
     }
+  });
+
+  it("locks exactly one canonical town key art with a six-group palette for the asset batch", async () => {
+    const manifest = await readManifest();
+    const town = manifest.assets.filter(
+      (asset) => asset.type === "key-art" && asset.scene === "topdown-town",
+    );
+    expect(town.map((asset) => asset.id)).toEqual(["key-art-03", "key-art-04"]);
+
+    const canonical = town.filter((asset) => asset.status === "canonical");
+    expect(canonical, "俯视小镇只能有一张定稿整图").toHaveLength(1);
+    const selected = canonical[0];
+    const palette = selected.palette ?? {};
+    for (const group of TOWN_PALETTE_GROUPS) {
+      const tones = palette[group];
+      expect(Array.isArray(tones), `${selected.id} 缺少 ${group} 色板`).toBe(true);
+      expect(tones.length, `${selected.id} 的 ${group} 色板太少`).toBeGreaterThanOrEqual(3);
+      for (const tone of tones) expect(tone, `${selected.id} 的 ${group} 色值`).toMatch(/^#[0-9a-f]{6}$/);
+    }
+
+    const rejected = town.find((asset) => asset.id === "key-art-04");
+    expect(rejected?.status, "落选的整图要标 not-selected").toBe("not-selected");
+    expect(rejected?.palette, "落选的整图不抄色板").toBeUndefined();
+  });
+
+  it("bakes the ground from the canonical town key art's tones", async () => {
+    const manifest = await readManifest();
+    const ground = entryOf(manifest, "ground-01");
+    expect(ground.processing?.toneSource, "地面底图的草地与水面色调来源").toBe("key-art-03");
   });
 });

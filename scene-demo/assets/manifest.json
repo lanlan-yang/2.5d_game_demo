@@ -5,6 +5,7 @@
     {
       "id": "key-art-01",
       "type": "key-art",
+      "scene": "pixel-scene",
       "status": "canonical",
       "files": {
         "source": "raw.png"
@@ -22,6 +23,7 @@
     {
       "id": "key-art-02",
       "type": "key-art",
+      "scene": "pixel-scene",
       "status": "not-selected",
       "files": {
         "source": "raw.png"
@@ -34,6 +36,45 @@
       "size": "1920x1080",
       "format": "png",
       "source": "text-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), 1 request, prompt optimize off, watermark off",
+      "generatedAt": "2026-12-22"
+    },
+    {
+      "id": "key-art-03",
+      "type": "key-art",
+      "scene": "topdown-town",
+      "status": "canonical",
+      "files": {
+        "source": "raw.png",
+        "notes": "notes.md"
+      },
+      "palette": {
+        "grass": ["#57761e", "#8aa21c", "#9daf1a", "#c7d122"],
+        "water": ["#254a54", "#149bb3", "#16a9bd", "#44cadc", "#dcf1f8"],
+        "roof": ["#2b444b", "#335354", "#3c6b63", "#6ca48c"],
+        "wood": ["#5b2314", "#642b1c", "#7b3b23", "#8c4324"],
+        "sakura": ["#fba3d3", "#fbc4e4", "#fbd4eb"],
+        "maple": ["#934b24", "#ec5414", "#f4631b"]
+      },
+      "prompt": "16-bit 像素风游戏场景整图，星露谷物语风格的日式小镇，正俯视视角（俯角接近垂直、略带一点房屋立面，能看见屋顶和小截正面墙），画面从上到下全部被地面铺满，没有天空、没有地平线、没有远景山，画面四边也是草地与建筑。一条约两格宽的溪流从画面上方偏右斜向下流到画面下方偏左，贯穿整张图，水是分层的蓝绿色，岸边有沙土和碎石，溪流中段有一座木桥横跨。溪流东岸的北半部是一条东西向的石板主街，沿街南北两排日式房屋：一栋青灰瓦顶的宽阔主屋，带木格窗、屋檐和深色木柱，一栋木墙小屋，街上还有水井和木栅栏。东岸南半部一条土路通向一座朱红色鸟居，路两侧是成排的樱花树，粉色花瓣落在土路上。西岸是枫林，成片的橙红色枫树和一条窄土路小径。草地上散布绿树、灌木、小野花和几块石头。清晨柔和的暖阳与薄薄的光雾，草地明亮的黄绿、樱花粉与枫叶橙红分区清楚，像素颗粒清晰统一、颜色干净不发脏。无文字、无 UI、无角色、无边框。",
+      "model": "doubao-seedream-5-0-flash",
+      "size": "1920x1080",
+      "format": "png",
+      "source": "text-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), 1 request, no reference image, prompt optimize off, watermark off",
+      "generatedAt": "2026-12-22"
+    },
+    {
+      "id": "key-art-04",
+      "type": "key-art",
+      "scene": "topdown-town",
+      "status": "not-selected",
+      "files": {
+        "source": "raw.png"
+      },
+      "prompt": "16-bit 像素风游戏场景整图，星露谷物语风格的日式小镇，正俯视视角（俯角接近垂直、略带一点房屋立面，屋顶清楚、能看见一截木格窗与屋檐），整张画布被地面铺满，没有天空、没有地平线、没有远山，四边也都是草地和建筑。一条两格宽的溪流从画面上方偏右缓缓斜向下流到下方偏左，贯穿全图，溪水由浅青到深蓝分层，岸线是湿沙与碎石，溪流中段一座木桥横跨，桥头有石灯笼。东岸北部沿一条东西向石板主街排开三栋日式町屋：青瓦大屋、带格子窗的木屋、小茶屋，街口是石板广场、水井与木栅栏。东岸南部一条土路穿过两排整齐的樱花树通向朱红鸟居，花瓣铺在路面与草地上。西岸是茂密的枫林，橙红与金黄叶片层层叠叠，林间一条窄土路通向木桥。草地上点缀绿树、灌木、白色与黄色小野花、散落的石头。午后偏暖的阳光，草地饱和的黄绿、樱花亮粉、枫叶橙红三块颜色分得很开，像素颗粒清晰、边缘干净、颜色不灰不脏。无文字、无 UI、无角色、无边框。",
+      "model": "doubao-seedream-5-0-flash",
+      "size": "1920x1080",
+      "format": "png",
+      "source": "text-to-image via local Seedream skill script (byted-ark-seedream-skill generate.js), 1 request, no reference image, prompt optimize off, watermark off",
       "generatedAt": "2026-12-22"
     },
     {
@@ -54,6 +95,7 @@
         "frames": 4,
         "frameIntervalMs": 140,
         "palette": "草地 7 + 小花 4 + 溪水 6 + 岸线 4 + 碎石 2 + 石板 4 + 土路 3",
+        "toneSource": "key-art-03",
         "maxColors": 64,
         "outputWidth": 1024,
         "outputHeight": 576
