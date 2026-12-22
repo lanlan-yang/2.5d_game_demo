@@ -40,13 +40,9 @@ npm run dev
 | `npm run process:stone-views -- <参数>` | 把石头四视图模型表拆成四张视图并像素化 |
 | `npm run check:views -- <参数>` | 四视图堆叠闸门：对四视图模型表生成切片条带和检查图 |
 
-## 重新处理一张素材
-
-素材分两种：**整图**只用来看整体风格和构图，不直接进场景；**单件**是透明背景的单张物体图，像素化后成为场景里的一个**精灵**。
-
 ## 素材库
 
-素材一件一个目录，放在 `scene-demo/assets/library/<id>/` 下：AI 原图、四视图模型表、像素化结果、闸门检查图和本地生成记录都待在同一个目录里，不会再散到 `assets/original/`、`assets/processed/`、`assets/checks/` 三处。`scene-demo/assets/manifest.json` 仍是跨目录的唯一索引，记着每件的 prompt、模型、尺寸、文件清单、体积来源和处理参数。
+素材一件一个目录，放在 `scene-demo/assets/library/<id>/` 下：AI 原图、四视图模型表、像素化结果、闸门检查图和本地生成记录都待在同一个目录里，不会再散到 `assets/original/`、`assets/processed/`、`assets/checks/` 三处。目录名就是素材 id，`scene-demo/assets/manifest.json` 是跨目录的唯一索引，记着每件的 prompt、模型、尺寸、文件清单、体积来源和处理参数。
 
 目录里的文件名固定，不跟着素材名再起一遍：
 
@@ -59,7 +55,11 @@ npm run dev
 | `slices.png`、`check.png` | 堆叠闸门的切片条带与检查图，只有过了闸门的道具才有 |
 | `notes.md` | 本地生成记录：闸门判定、重建命令、例外说明，可选 |
 
-manifest 里每条素材的 `dir` 指向自己的目录，`files` 列出目录内每个产物的文件名，`volumeSource` 记立体化方式（`four-view` / `voxel` / `sprite`，整图不填）。第一版的素材已经整库迁进来，`migratedFrom` 保留迁移前的平铺路径，随时能对上老位置；俯视小镇首批 13 件先落 `status: planned` 的占位条目，`files` 为空，素材在生成工单里填。
+manifest 里每条素材的 `files` 列出自己目录内每个产物的文件名，`volumeSource` 记体积来源（`four-view` / `voxel` / `sprite`，整图不填）。第一版的素材已经整库迁进来，`migratedFrom` 保留迁移前的平铺路径，随时能对上老位置；俯视小镇首批 13 件先落 `status: planned` 的占位条目，`files` 为空，素材在生成工单里填（目录已经在本地建好，随产物一起入库）。
+
+### 重新处理一张素材
+
+素材分两种：**整图**只用来看整体风格和构图，不直接进场景；**单件**是透明背景的单张物体图，像素化后成为场景里的一个**精灵**。
 
 以重新处理 `tree-02` 为例：
 
@@ -72,7 +72,7 @@ npm run process:asset -- --input assets/library/tree-02/raw.png --output assets/
 
 - `--input` / `--output`：输入的原始图和输出的处理后精灵，可以重复多组，按顺序一一对应（溪水两帧可以一次处理两张）
 - `--key` / `--tolerance`：抠掉纯色背景的底色（6 位十六进制）和容差；不需要抠图时省略
-- `--downsample`：降采样方式，`nearest`（默认）或 `box`。单件用 `nearest` 守住硬边；地面和大面积贴图用 `box` 区域平均，因为最近邻在一个 6×6 源块里只取 1 个像素，会把原图的颗粒放大成雪花噪点（实测数字见 `.scratch/pixel-scene` 10 号票）
+- `--downsample`：降采样方式，`nearest`（默认）或 `box`。单件用 `nearest` 守住硬边；地面底图这类大面积图像用 `box` 区域平均，因为最近邻在一个 6×6 源块里只取 1 个像素，会把原图的颗粒放大成雪花噪点（实测数字见 `.scratch/pixel-scene` 10 号票）
 - `--max-width` / `--max-height`：缩放到这个框内并裁掉透明边，缩放方向由 `--downsample` 决定
 - `--max-colors`：调色板颜色数上限，默认 32
 
@@ -148,7 +148,7 @@ scene-demo/
 │   ├── library/                素材库：一件一个目录，目录名就是素材 id
 │   │   ├── tree-01/            raw.png + sprite.png
 │   │   ├── stone-03/           views-raw.png + 四张视图 + 闸门产物 + notes.md
-│   │   └── house-01/           俯视小镇首批 13 件，先占目录与占位条目
+│   │   └── house-01/           俯视小镇首批 13 件：本地先建空目录 + 占位条目，产物在生成工单里填
 │   └── manifest.json           素材索引：prompt、模型、尺寸、文件清单、体积来源、处理参数
 └── tests/                      像素化、场景合成、素材库、页面快照、闸门命令行测试
 ```

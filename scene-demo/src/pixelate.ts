@@ -18,7 +18,7 @@ export interface SpriteBounds {
   y1: number;
 }
 
-/** 下采样方式：`nearest` 守住单件硬边，`box` 用区域平均抹平大面积贴图的颗粒。 */
+/** 下采样方式：`nearest` 守住单件硬边，`box` 用区域平均抹平地面底图这类大面积的颗粒。 */
 export type DownsampleMode = "nearest" | "box";
 
 export interface PixelateOptions {
@@ -26,7 +26,7 @@ export interface PixelateOptions {
   keyColor?: RgbColor;
   /** 对底色偏向的容忍度，默认 0。 */
   keyTolerance?: number;
-  /** 下采样方式，默认 `nearest`；地面与大面积贴图用 `box`。 */
+  /** 下采样方式，默认 `nearest`；地面底图这类大面积图像用 `box`。 */
   downsample?: DownsampleMode;
   /** 处理后精灵的最大宽度（逻辑像素）。 */
   maxWidth: number;
@@ -207,7 +207,7 @@ function coverageWeights(sourceLength: number, targetLength: number): Array<Arra
 }
 
 /**
- * 区域平均下采样：每个目标像素取所覆盖源区域的平均颜色，适合地面与大面积贴图。
+ * 区域平均下采样：每个目标像素取所覆盖源区域的平均颜色，适合地面底图这类大面积图像。
  * 最近邻在 6×6 的源块里只取 1 个像素，会把原图的颗粒放大成雪花噪点；区域平均把颗粒抹平。
  * 颜色按 alpha 前置乘后平均，透明像素不会给边缘染上黑边；放大时按子像素覆盖面积取样。
  */

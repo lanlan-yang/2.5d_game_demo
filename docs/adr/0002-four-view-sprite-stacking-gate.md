@@ -6,7 +6,7 @@
 
 技能脚本整包复制到仓库内的 `tools/sprite-stacking/`，并记录上游 commit（`d375859`，tag 0.1.1）与 MIT 许可证。原因是 `ply2d/` 只是只读的上游参考克隆，随时可能更新、切分支或被删掉；工作流挂在它上面就不可复现。副本只在闸门命令里被调用，不改动任何上游文件。Python 依赖装在项目内 `.venv`（Pillow、NumPy），因为本机全局 NumPy 已损坏，也不该为一条可选工具链影响其他项目。
 
-检查产物按素材归档到 `scene-demo/assets/checks/<素材名>/`：`slices.png` 和 `check.png` 进入版本库，作为“当时为什么判定通过或失败”的证据；几百 KB 的自包含转台 `viewer.html` 只本地生成，写进忽略规则。闸门不改素材、不管 `manifest.json`，通过之后仍由现有 `process:stone-views`、`carveFourViews` 和场景烘焙接管。
+检查产物按素材归档到 `scene-demo/assets/checks/<素材名>/`（2026-12-22 已改到 `assets/library/<素材名>/`，见末尾修订）：`slices.png` 和 `check.png` 进入版本库，作为“当时为什么判定通过或失败”的证据；几百 KB 的自包含转台 `viewer.html` 只本地生成，写进忽略规则。闸门不改素材、不管 `manifest.json`，通过之后仍由现有 `process:stone-views`、`carveFourViews` 和场景烘焙接管。
 
 ## Considered Options
 

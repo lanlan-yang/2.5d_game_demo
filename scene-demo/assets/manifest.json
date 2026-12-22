@@ -6,7 +6,6 @@
       "id": "key-art-01",
       "type": "key-art",
       "status": "canonical",
-      "dir": "key-art-01",
       "files": {
         "source": "raw.png"
       },
@@ -24,7 +23,6 @@
       "id": "key-art-02",
       "type": "key-art",
       "status": "not-selected",
-      "dir": "key-art-02",
       "files": {
         "source": "raw.png"
       },
@@ -42,7 +40,6 @@
       "id": "tree-01",
       "type": "single",
       "status": "canonical",
-      "dir": "tree-01",
       "volumeSource": "sprite",
       "files": {
         "source": "raw.png",
@@ -75,7 +72,6 @@
       "id": "water-01",
       "type": "single",
       "status": "canonical",
-      "dir": "water-01",
       "volumeSource": "sprite",
       "files": {
         "source": "raw.png",
@@ -116,7 +112,6 @@
       "id": "water-02",
       "type": "single",
       "status": "canonical",
-      "dir": "water-02",
       "volumeSource": "sprite",
       "files": {
         "source": "raw.png",
@@ -157,7 +152,6 @@
       "id": "sky-01",
       "type": "single",
       "status": "canonical",
-      "dir": "sky-01",
       "volumeSource": "sprite",
       "files": {
         "source": "raw.png",
@@ -188,7 +182,6 @@
       "id": "hills-01",
       "type": "single",
       "status": "canonical",
-      "dir": "hills-01",
       "volumeSource": "sprite",
       "files": {
         "source": "raw.png",
@@ -221,7 +214,6 @@
       "id": "grass-01",
       "type": "single",
       "status": "canonical",
-      "dir": "grass-01",
       "volumeSource": "sprite",
       "files": {
         "source": "raw.png",
@@ -254,7 +246,6 @@
       "id": "tree-02",
       "type": "single",
       "status": "canonical",
-      "dir": "tree-02",
       "volumeSource": "sprite",
       "files": {
         "source": "raw.png",
@@ -287,7 +278,6 @@
       "id": "tree-03",
       "type": "single",
       "status": "canonical",
-      "dir": "tree-03",
       "volumeSource": "sprite",
       "files": {
         "source": "raw.png",
@@ -320,7 +310,6 @@
       "id": "bush-01",
       "type": "single",
       "status": "canonical",
-      "dir": "bush-01",
       "volumeSource": "sprite",
       "files": {
         "source": "raw.png",
@@ -353,7 +342,6 @@
       "id": "clump-01",
       "type": "single",
       "status": "canonical",
-      "dir": "clump-01",
       "volumeSource": "sprite",
       "files": {
         "source": "raw.png",
@@ -386,7 +374,6 @@
       "id": "clump-02",
       "type": "single",
       "status": "canonical",
-      "dir": "clump-02",
       "volumeSource": "sprite",
       "files": {
         "source": "raw.png",
@@ -419,7 +406,6 @@
       "id": "clump-03",
       "type": "single",
       "status": "canonical",
-      "dir": "clump-03",
       "volumeSource": "sprite",
       "files": {
         "source": "raw.png",
@@ -452,7 +438,6 @@
       "id": "stone-01",
       "type": "single",
       "status": "canonical",
-      "dir": "stone-01",
       "volumeSource": "sprite",
       "files": {
         "source": "raw.png",
@@ -485,7 +470,6 @@
       "id": "stone-02",
       "type": "single",
       "status": "canonical",
-      "dir": "stone-02",
       "volumeSource": "sprite",
       "files": {
         "source": "raw.png",
@@ -518,7 +502,6 @@
       "id": "stone-03",
       "type": "four-view",
       "status": "experiment",
-      "dir": "stone-03",
       "volumeSource": "four-view",
       "files": {
         "source": "views-raw.png",
@@ -567,7 +550,6 @@
       "id": "house-01",
       "type": "single",
       "status": "planned",
-      "dir": "house-01",
       "volumeSource": "sprite",
       "targetSize": "80x72",
       "files": {}
@@ -576,7 +558,6 @@
       "id": "house-02",
       "type": "single",
       "status": "planned",
-      "dir": "house-02",
       "volumeSource": "sprite",
       "targetSize": "64x64",
       "files": {}
@@ -585,7 +566,6 @@
       "id": "torii-01",
       "type": "single",
       "status": "planned",
-      "dir": "torii-01",
       "volumeSource": "sprite",
       "targetSize": "48x40",
       "files": {}
@@ -594,7 +574,6 @@
       "id": "sakura-01",
       "type": "single",
       "status": "planned",
-      "dir": "sakura-01",
       "volumeSource": "sprite",
       "targetSize": "48x64",
       "files": {}
@@ -603,7 +582,6 @@
       "id": "maple-01",
       "type": "single",
       "status": "planned",
-      "dir": "maple-01",
       "volumeSource": "sprite",
       "targetSize": "48x64",
       "files": {}
@@ -612,7 +590,6 @@
       "id": "tree-04",
       "type": "single",
       "status": "planned",
-      "dir": "tree-04",
       "volumeSource": "sprite",
       "targetSize": "40x56",
       "files": {}
@@ -621,7 +598,6 @@
       "id": "bush-02",
       "type": "single",
       "status": "planned",
-      "dir": "bush-02",
       "volumeSource": "sprite",
       "targetSize": "24x20",
       "files": {}
@@ -630,7 +606,6 @@
       "id": "well-01",
       "type": "single",
       "status": "planned",
-      "dir": "well-01",
       "volumeSource": "sprite",
       "targetSize": "24x24",
       "files": {}
@@ -639,7 +614,6 @@
       "id": "lantern-01",
       "type": "single",
       "status": "planned",
-      "dir": "lantern-01",
       "volumeSource": "sprite",
       "targetSize": "16x24",
       "files": {}
@@ -648,7 +622,6 @@
       "id": "bridge-01",
       "type": "single",
       "status": "planned",
-      "dir": "bridge-01",
       "volumeSource": "sprite",
       "targetSize": "48x16",
       "files": {}
@@ -657,7 +630,6 @@
       "id": "fence-01",
       "type": "single",
       "status": "planned",
-      "dir": "fence-01",
       "volumeSource": "sprite",
       "targetSize": "16x16",
       "files": {}
@@ -666,7 +638,6 @@
       "id": "stone-04",
       "type": "single",
       "status": "planned",
-      "dir": "stone-04",
       "volumeSource": "sprite",
       "targetSize": "16x12",
       "files": {}
@@ -675,7 +646,6 @@
       "id": "flower-01",
       "type": "single",
       "status": "planned",
-      "dir": "flower-01",
       "volumeSource": "sprite",
       "targetSize": "16x16",
       "files": {}

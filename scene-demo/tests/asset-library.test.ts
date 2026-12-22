@@ -49,7 +49,6 @@ interface AssetEntry {
   id: string;
   type: string;
   status: string;
-  dir: string;
   volumeSource?: string;
   targetSize?: string;
   prompt?: string;
@@ -75,18 +74,19 @@ function entryOf(manifest: Manifest, id: string): AssetEntry {
 }
 
 describe("asset library manifest", () => {
-  it("keeps one directory per asset and only lists files that really exist", async () => {
+  it("keeps every asset's files inside its own directory and only lists files that really exist", async () => {
     const manifest = await readManifest();
     expect(manifest.version).toBe(2);
 
-    const dirs = new Set<string>();
+    const ids = new Set<string>();
     for (const asset of manifest.assets) {
-      expect(asset.dir, `${asset.id} 必须有 dir`).toBeTruthy();
-      expect(dirs.has(asset.dir), `目录 ${asset.dir} 被多件素材共用`).toBe(false);
-      dirs.add(asset.dir);
+      expect(ids.has(asset.id), `素材 id ${asset.id} 重复`).toBe(false);
+      ids.add(asset.id);
       for (const [kind, file] of Object.entries(asset.files)) {
+        // 素材库的目录名就是素材 id，文件按约定平铺在目录里，不再套子目录。
+        expect(file.includes("/") || file.includes("\\"), `${asset.id} 的 ${kind} 只能是文件名`).toBe(false);
         await expect(
-          access(join(LIBRARY_DIR, asset.dir, file)),
+          access(join(LIBRARY_DIR, asset.id, file)),
           `${asset.id} 的 ${kind} 文件不存在`,
         ).resolves.toBeUndefined();
       }
