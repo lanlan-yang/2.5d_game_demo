@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
+    <title>原型：星露谷 × 八方旅人 观感</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+      }
+
+      body {
+        display: grid;
+        place-items: center;
+        background: #12161c;
+        color: #e8e4da;
+        font-family: ui-monospace, "Cascadia Code", monospace;
+      }
+
+      .proto-canvas {
+        image-rendering: pixelated;
+      }
+
+      /* 明显不属于画面本身的悬浮条：只在原型页面出现，用完删 */
+      .proto-switcher {
+        position: fixed;
+        left: 50%;
+        bottom: 16px;
+        transform: translateX(-50%);
+        padding: 8px 14px;
+        border-radius: 999px;
+        background: rgba(20, 24, 32, 0.92);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+        font-size: 13px;
+        letter-spacing: 0.02em;
+        cursor: pointer;
+        user-select: none;
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- 原型页面：用 ?variant=A|B|C 切换三种观感，用完即弃 -->
+    <canvas id="proto" class="proto-canvas" aria-label="观感原型画布"></canvas>
+    <div id="switcher" class="proto-switcher"></div>
+    <script type="module" src="/src/prototype/look-prototype.ts"></script>
+  </body>
+</html>
