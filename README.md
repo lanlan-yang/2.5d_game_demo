@@ -57,7 +57,7 @@ npm run dev
 | `slices.png`、`check.png` | 堆叠闸门的切片条带与检查图，只有过了闸门的道具才有 |
 | `notes.md` | 本地生成记录：闸门判定、重建命令、例外说明，可选 |
 
-manifest 里每条素材的 `files` 列出自己目录内每个产物的文件名，`volumeSource` 记体积来源（`four-view` / `voxel` / `sprite`，整图与地面底图不填）。整图条目用 `scene` 区分属于哪个场景（`pixel-scene` / `topdown-town`），每个场景只有一张 `status: canonical` 的定稿整图，顶层 `keyArt` 按场景指到它；定稿整图另外带 `palette`，草地、水面、屋顶、木料、樱花、枫叶六组色值都在里面，06 票逐件对色照抄它，取值方法与区域说明记在同目录 `notes.md`。第一版的素材已经整库迁进来，`migratedFrom` 保留迁移前的平铺路径，随时能对上老位置；俯视小镇首批 13 件先落 `status: planned` 的占位条目，`files` 为空，素材在生成工单里填（目录已经在本地建好，随产物一起入库）。
+manifest 里每条素材的 `files` 列出自己目录内每个产物的文件名，`volumeSource` 记体积来源（`four-view` / `voxel` / `sprite`，整图与地面底图不填）。整图条目用 `scene` 区分属于哪个场景（`pixel-scene` / `topdown-town`），每个场景只有一张 `status: canonical` 的定稿整图，顶层 `keyArt` 按场景指到它；定稿整图另外带 `palette`，草地、水面、屋顶、木料、樱花、枫叶六组色值都在里面，06 票逐件对色照抄它，取值方法与区域说明记在同目录 `notes.md`。第一版的素材已经整库迁进来，`migratedFrom` 保留迁移前的平铺路径，随时能对上老位置；俯视小镇首批 13 件已经生成并入库：每件 `raw.png` + `sprite.png`，石灯笼、石头、水井、木桥四件另有 `views-raw.png` 四视图模型表，`viewSheet.gateStatus` 暂记 `pending`，等 07 票过堆叠闸门。
 
 ### 地面底图烘焙
 
@@ -75,6 +75,34 @@ npm run bake:ground
 - 水面的波光是沿流向的短笔（4–8 像素一段、断口不等长），每帧整体推进「段长 / 帧数」= 3.5 像素，四帧走完一段就无缝循环；岸线内缘只向内收，桥面永远盖得住水面。
 - `tests/ground-bake.test.ts` 会比对两次烘焙结果与库里提交的四帧，并断言「水面之外逐像素不变、水面之内确实在动」；改画法或布局常量后记得重跑 `npm run bake:ground`。
 - 命令行只收一个目录参数；帧数、帧间隔、调色板是地面专用参数，写在 `src/town/ground-bake.ts`、`src/town/ground-paint.ts` 与 `src/town/constants.ts` 的常量里，不开放成命令行开关。为什么地面最终改成全程序化，见 [docs/adr/0004-procedural-ground.md](./docs/adr/0004-procedural-ground.md)。
+
+### 首批 13 件素材（06 票）
+
+俯视小镇首批 13 件以定稿整图 `key-art-03` 为参考逐件生成，统一 1024×1024 PNG、纯洋红底，再用 `npm run process:asset` 抠图、最近邻缩到目标框内、量化到 ≤32 色。两栋房屋走 `pro`，其余走 `flash`；每件只请求 1 张，不自动重试。
+
+| 素材 | 目标尺寸 | 实际输出 | 模型 |
+| --- | --- | --- | --- |
+| `house-01` 瓦顶主屋 | 80×72 | 72×72 | pro |
+| `house-02` 木屋 | 64×64 | 62×64 | pro |
+| `torii-01` 鸟居 | 48×40 | 45×40 | flash |
+| `sakura-01` 樱花树 | 48×64 | 48×62 | flash |
+| `maple-01` 枫树 | 48×64 | 48×61 | flash |
+| `tree-04` 绿树 | 40×56 | 40×52 | flash |
+| `bush-02` 灌木 | 24×20 | 24×20 | flash |
+| `well-01` 水井 | 24×24 | 22×24 | flash |
+| `lantern-01` 石灯笼 | 16×24 | 14×24 | flash |
+| `bridge-01` 木桥 | 48×16 | 40×16 | flash |
+| `fence-01` 栅栏段 | 16×16 | 16×7 | flash |
+| `stone-04` 石头 | 16×12 | 16×12 | flash |
+| `flower-01` 花草 | 16×16 | 16×13 | flash |
+
+石灯笼、石头、水井、木桥四件同时生成了 2×2 四视图模型表（`views-raw.png`，1024×1024、纯洋红底、四格同比例），不拆分、不雕刻，等 07 票过 `npm run check:views` 后才逐件把 `volumeSource` 改成 `four-view`。`manifest.json` 里这四件的 `viewSheet.gateStatus` 暂记 `pending`。
+
+- 洋红底按 `#FF00FF` 抠除；一般件容差 48，樱花树用 135——樱花的亮粉（R=B≈255、G≈205）与洋红底的洋红偏向只差 2，容差 48 会把整片树冠抠空，135 能保住树冠又抠净底。
+- 花草这类细叶素材仍用容差 48：调高容差会把叶片之间的洋红晕一起抠掉，最近邻缩到 16 px 后只剩几粒花心。
+- 色板对照：屋顶、木料主色与 `key-art-03` 的 `roof` / `wood` 组最近距离多在 10–35；樱花主粉 19–33，枫叶主橙红 25–40，高光比整图色板亮一档但色相不漂移；鸟居朱红不在六组色板里，按参考图单独取色。
+- 水井第一次生成的吊桶位置出现一块亮粉方块，按「失败不自动重试」记一笔后人工重生成了一次，第二次是深棕木桶。
+- 07 票注意：水井四视图的 TOP 格只有石井圈、没有木架，四格比例一致但语义不完整；木桥 TOP 格偏 3/4 视角。这两件很可能在闸门被判失败并回退到 `sprite` 路线。
 
 ### 重新处理一张素材
 
@@ -135,7 +163,7 @@ npm run process:stone-views -- --input assets/library/stone-03/views-raw.png --n
 node scripts/generate.js --model doubao-seedream-5-0-flash --prompt "<照抄 manifest 里该素材的 prompt>" --size 1024x1024 --output_format png --optimize false
 ```
 
-- prompt、模型、尺寸照抄 `manifest.json` 里对应素材，就能复现同一张图；图生图的单件还要用 `--reference_images` 传参考图（整图 `assets/library/key-art-01/raw.png`，或上一帧溪水），本地文件需要先转成 Base64 Data URI。
+- prompt、模型、尺寸照抄 `manifest.json` 里对应素材，就能复现同一张图；图生图的单件还要用 `--reference_images` 传参考图（第一版用 `assets/library/key-art-01/raw.png`，俯视小镇用 `assets/library/key-art-03/raw.png`；本地文件需要先转成 Base64 Data URI，命令行太长时先把参考图压到 320×180 JPEG）。
 - API Key 存在仓库根目录 `.env` 的 `ARK_API_KEY` 里（已被 `.gitignore` 忽略，不要写进代码或文档）；脚本只认运行环境变量 `ARK_API_KEY`，不会自己读 `.env`，启动前需要把该值注入环境。
 - 每次请求只出 1 张，脚本不自动重试；生成失败或效果不满意时由你手动决定是否再来一次。
 - 生成的图会下载到脚本输出的本地目录，按 stdout JSON 里的路径取图。
@@ -174,7 +202,7 @@ scene-demo/
 │   │   ├── key-art-03/         俯视小镇定稿整图 raw.png + notes.md（色板与地面调色记录）
 │   │   ├── ground-01/          ground-0.png … ground-3.png（4 帧水面动画）
 │   │   ├── stone-03/           views-raw.png + 四张视图 + 闸门产物 + notes.md
-│   │   └── house-01/           俯视小镇首批 13 件：本地先建空目录 + 占位条目，产物在生成工单里填
+│   │   └── house-01/           俯视小镇首批 13 件：raw.png + sprite.png，四件另有 views-raw.png
 │   └── manifest.json           素材索引：prompt、模型、尺寸、文件清单、体积来源、处理参数
 └── tests/                      像素化、场景合成、素材库、页面快照、闸门命令行测试
 ```

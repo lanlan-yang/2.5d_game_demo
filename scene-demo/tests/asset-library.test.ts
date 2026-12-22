@@ -2,6 +2,8 @@ import { access, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import type { RgbaImage } from "ply2d";
+import { decodePng } from "ply2d/importers/png";
 
 /** 素材库根目录与唯一索引，测试里的路径都从这两处出发。 */
 const LIBRARY_DIR = fileURLToPath(new URL("../assets/library/", import.meta.url));
@@ -28,22 +30,22 @@ const MIGRATED_IDS = [
   "stone-02",
   "stone-03",
 ];
-/** 俯视小镇首批 13 件，素材在后续工单里填，这一票只落条目与目录。 */
-const PLANNED_IDS = [
-  "house-01",
-  "house-02",
-  "torii-01",
-  "sakura-01",
-  "maple-01",
-  "tree-04",
-  "bush-02",
-  "well-01",
-  "lantern-01",
-  "bridge-01",
-  "fence-01",
-  "stone-04",
-  "flower-01",
-];
+/** 俯视小镇首批 13 件：06 票逐件生成并像素化入库，四件另带四视图模型表。 */
+const TOWN_ASSETS = [
+  { id: "house-01", target: "80x72", sheet: false },
+  { id: "house-02", target: "64x64", sheet: false },
+  { id: "torii-01", target: "48x40", sheet: false },
+  { id: "sakura-01", target: "48x64", sheet: false },
+  { id: "maple-01", target: "48x64", sheet: false },
+  { id: "tree-04", target: "40x56", sheet: false },
+  { id: "bush-02", target: "24x20", sheet: false },
+  { id: "well-01", target: "24x24", sheet: true },
+  { id: "lantern-01", target: "16x24", sheet: true },
+  { id: "bridge-01", target: "48x16", sheet: true },
+  { id: "fence-01", target: "16x16", sheet: false },
+  { id: "stone-04", target: "16x12", sheet: true },
+  { id: "flower-01", target: "16x16", sheet: false },
+] as const;
 
 /** 俯视小镇整图必须抄出的六组色板，06 票逐件对色时按这六组查漂移。 */
 const TOWN_PALETTE_GROUPS = ["grass", "water", "roof", "wood", "sakura", "maple"];
@@ -62,6 +64,14 @@ interface AssetEntry {
   files: Record<string, string>;
   processing?: Record<string, unknown>;
   migratedFrom?: Record<string, string>;
+  viewSheet?: {
+    files: string;
+    prompt: string;
+    model: string;
+    size: string;
+    source: string;
+    gateStatus: string;
+  };
 }
 
 interface Manifest {
@@ -78,6 +88,10 @@ function entryOf(manifest: Manifest, id: string): AssetEntry {
   const asset = manifest.assets.find((candidate) => candidate.id === id);
   if (!asset) throw new Error(`manifest 里没有 ${id}`);
   return asset;
+}
+
+async function readSprite(id: string): Promise<RgbaImage> {
+  return decodePng(new Uint8Array(await readFile(join(LIBRARY_DIR, id, "sprite.png"))));
 }
 
 describe("asset library manifest", () => {
@@ -125,14 +139,109 @@ describe("asset library manifest", () => {
     }
   });
 
-  it("keeps the thirteen planned town assets as empty placeholder entries", async () => {
+  it("fills the thirteen town entries with generated sprites, prompts and processing parameters", async () => {
     const manifest = await readManifest();
-    for (const id of PLANNED_IDS) {
-      const asset = entryOf(manifest, id);
-      expect(asset.status, `${id} 状态`).toBe("planned");
-      expect(asset.files, `${id} 还没有产物`).toEqual({});
-      expect(asset.targetSize, `${id} 目标尺寸`).toMatch(/^\d+x\d+$/);
-      expect(asset.prompt, `${id} 的 prompt 留给生成工单`).toBeUndefined();
+    expect(TOWN_ASSETS).toHaveLength(13);
+
+    for (const expected of TOWN_ASSETS) {
+      const asset = entryOf(manifest, expected.id);
+      expect(asset.type, `${expected.id} 类型`).toBe("single");
+      expect(asset.status, `${expected.id} 状态`).toBe("canonical");
+      expect(asset.volumeSource, `${expected.id} 体积来源`).toBe("sprite");
+      expect(asset.targetSize, `${expected.id} 目标尺寸`).toBe(expected.target);
+      expect(asset.prompt, `${expected.id} 缺少 prompt`).toBeTruthy();
+      expect(asset.model, `${expected.id} 缺少 model`).toBeTruthy();
+      expect(asset.size, `${expected.id} 尺寸`).toBe("1024x1024");
+      expect(asset.files.source, `${expected.id} 原图`).toBe("raw.png");
+      expect(asset.files.sprite, `${expected.id} 精灵`).toBe("sprite.png");
+
+      expect(asset.processing?.script, `${expected.id} 处理脚本`).toBe("scripts/process-asset.ts");
+      expect(asset.processing?.keyColor, `${expected.id} 底色`).toBe("#FF00FF");
+      expect(asset.processing?.cropToOpaque, `${expected.id} 裁透明边`).toBe(true);
+      expect(asset.processing?.downsample, `${expected.id} 降采样方式`).toBe("nearest");
+      expect(asset.processing?.maxColors, `${expected.id} 颜色上限`).toBe(32);
+
+      const [maxWidth, maxHeight] = expected.target.split("x").map(Number);
+      expect(asset.processing?.maxWidth, `${expected.id} 最大宽度`).toBe(maxWidth);
+      expect(asset.processing?.maxHeight, `${expected.id} 最大高度`).toBe(maxHeight);
+      const outputWidth = asset.processing?.outputWidth as number;
+      const outputHeight = asset.processing?.outputHeight as number;
+      expect(outputWidth, `${expected.id} 输出宽度`).toBeGreaterThan(0);
+      expect(outputHeight, `${expected.id} 输出高度`).toBeGreaterThan(0);
+      expect(outputWidth, `${expected.id} 输出超宽`).toBeLessThanOrEqual(maxWidth);
+      expect(outputHeight, `${expected.id} 输出超高`).toBeLessThanOrEqual(maxHeight);
+
+      if (expected.sheet) {
+        expect(asset.files.views, `${expected.id} 四视图模型表`).toBe("views-raw.png");
+        expect(asset.viewSheet?.files, `${expected.id} 模型表记录`).toBe("views-raw.png");
+        expect(asset.viewSheet?.prompt, `${expected.id} 模型表 prompt`).toBeTruthy();
+        expect(asset.viewSheet?.model, `${expected.id} 模型表 model`).toBeTruthy();
+        expect(asset.viewSheet?.size, `${expected.id} 模型表尺寸`).toBe("1024x1024");
+        expect(asset.viewSheet?.gateStatus, `${expected.id} 闸门状态`).toBe("pending");
+      } else {
+        expect(asset.files.views, `${expected.id} 不该带四视图模型表`).toBeUndefined();
+        expect(asset.viewSheet, `${expected.id} 不该带模型表记录`).toBeUndefined();
+      }
+    }
+  });
+
+  it("ships every town sprite with clean alpha, at most 32 colours and no magenta residue", async () => {
+    const manifest = await readManifest();
+    for (const expected of TOWN_ASSETS) {
+      const asset = entryOf(manifest, expected.id);
+      const image = await readSprite(expected.id);
+      expect(image.width, `${expected.id} 输出宽度`).toBe(asset.processing?.outputWidth);
+      expect(image.height, `${expected.id} 输出高度`).toBe(asset.processing?.outputHeight);
+
+      const colors = new Set<number>();
+      let opaque = 0;
+      let partial = 0;
+      let magenta = 0;
+      for (let i = 0; i < image.data.length; i += 4) {
+        const alpha = image.data[i + 3];
+        if (alpha === 0) continue;
+        opaque++;
+        if (alpha < 255) partial++;
+        const r = image.data[i];
+        const g = image.data[i + 1];
+        const b = image.data[i + 2];
+        colors.add((r << 16) | (g << 8) | b);
+        // 洋红残留的判据：离 #FF00FF 足够近；樱花深粉、枫叶橙红都远在阈值外。
+        const dr = r - 255;
+        const dg = g;
+        const db = b - 255;
+        if (Math.sqrt(dr * dr + dg * dg + db * db) < 80) magenta++;
+      }
+
+      expect(opaque, `${expected.id} 不该是空图`).toBeGreaterThan(0);
+      expect(partial, `${expected.id} 不该有半透明杂边`).toBe(0);
+      expect(magenta, `${expected.id} 不该有洋红残留`).toBe(0);
+      expect(colors.size, `${expected.id} 颜色数`).toBeLessThanOrEqual(32);
+    }
+  });
+
+  it("keeps the four-view sheets at their original size on a magenta backdrop for the gate", async () => {
+    const manifest = await readManifest();
+    const sheetIds = TOWN_ASSETS.filter((asset) => asset.sheet);
+    expect(sheetIds).toHaveLength(4);
+
+    for (const expected of sheetIds) {
+      const asset = entryOf(manifest, expected.id);
+      expect(asset.viewSheet?.gateStatus, `${expected.id} 闸门状态`).toBe("pending");
+      const image = await decodePng(
+        new Uint8Array(await readFile(join(LIBRARY_DIR, expected.id, "views-raw.png"))),
+      );
+      expect([image.width, image.height], `${expected.id} 模型表保持原分辨率`).toEqual([1024, 1024]);
+
+      let magenta = 0;
+      for (let i = 0; i < image.data.length; i += 4) {
+        if (image.data[i + 3] === 0) continue;
+        const dr = image.data[i] - 255;
+        const dg = image.data[i + 1];
+        const db = image.data[i + 2] - 255;
+        if (Math.sqrt(dr * dr + dg * dg + db * db) < 80) magenta++;
+      }
+      expect(magenta / (image.width * image.height), `${expected.id} 模型表要保留洋红底`).toBeGreaterThan(0.4);
     }
   });
 
